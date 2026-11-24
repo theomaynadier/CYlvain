@@ -119,6 +119,35 @@ public class DataTest {
         eq(true, lt.running, "rollover : chrono continue");
         int sinceMid = (int) java.time.Duration.between(LocalDate.now().atStartOfDay(), LocalDateTime.now()).getSeconds();
         eq(true, Math.abs(lt.elapsed() - sinceMid) <= 1, "rollover : repart de 00:00");
+        // ajouts / retraits manuels, restore
+        File t6d = Files.createTempDirectory("chrono").toFile();
+        Store a6 = new Store(t6d, "phone-a");
+        a6.ensureDirs();
+        a6.createDefaultSubjects();
+        final long[] c6 = {0};
+        Tracker at = new Tracker(a6, () -> c6[0]);
+        eq(1800, at.addManual("S2", "Java", "TD", 30, 0), "ajout manuel aujourd'hui");
+        eq(600, at.addManual("S2", "Java", "TD", 10, 1), "ajout manuel hier");
+        eq(1800L, at.today("S2", "Java", "TD"), "hier pas compté aujourd'hui");
+        Session hier = null;
+        for (Session x : a6.loadSessions()) if (x.day().equals(LocalDate.now().minusDays(1))) hier = x;
+        eq(LocalDate.now().minusDays(1).atTime(23, 59, 59), hier.end, "ajout hier finit à 23:59:59");
+        eq("manual", hier.kind, "kind manual");
+        eq(300, at.subtract("S2", "Java", "TD", 5), "retrait 5 min");
+        eq(1500, at.subtract("S2", "Java", "TD", 600), "retrait plafonné au total du jour");
+        eq(0L, at.today("S2", "Java", "TD"), "total jour à 0");
+        at.start("S2", "SE", "CM");
+        c6[0] = 600_000;
+        eq(240, at.subtract("S2", "SE", "CM", 4), "retrait pendant un chrono");
+        eq(true, at.running, "chrono relancé après retrait");
+        eq(360L, at.today("S2", "SE", "CM"), "chrono compté net");
+        at.stop();
+        Session del = a6.loadSessions().get(0);
+        int n6 = a6.loadSessions().size();
+        a6.delete(del);
+        eq(n6 - 1, a6.loadSessions().size(), "delete");
+        a6.restore(del);
+        eq(n6, a6.loadSessions().size(), "restore annule le delete");
         System.out.println("DIR " + tmp);
         System.exit(fails == 0 ? 0 : 1);
     }

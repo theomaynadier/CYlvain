@@ -144,4 +144,40 @@ public final class Tracker {
         }
         try { store.writeState(st); } catch (IOException e) { /* réessai au prochain checkpoint */ }
     }
+
+    /** Temps du jour pour (sem, sub, prt), chrono en cours compris. */
+    public synchronized long today(String sem, String sub, String prt) {
+        long t = Stats.day(store.loadSessions(), LocalDate.now(), sem, sub, prt);
+        if (running && sem != null && sem.equals(semester) && (sub == null || sub.equals(subject))
+                && (prt == null || prt.equals(part))) t += elapsed();
+        return Math.max(0, t);
+    }
+
+    /** Enlève des minutes au total du jour (ligne kind=adjust, cf. engine.Tracker.subtract). Retourne les secondes retirées. */
+    public synchronized int subtract(String sem, String sub, String prt, int minutes) throws IOException {
+        if (sub == null || prt == null || minutes <= 0) return 0;
+        boolean was = running && sub.equals(subject) && prt.equals(part) && sem.equals(semester);
+        if (was) stop();
+        int r = (int) Math.min(minutes * 60L, today(sem, sub, prt));
+        if (r > 0) {
+            LocalDateTime now = LocalDateTime.now().withNano(0);
+            Tree t = store.loadTree();
+            store.appendSession(now, now, -r, sem, t == null ? "Unknown" : t.categoryOf(sem, sub), sub, prt, "adjust", "manual_subtract");
+        }
+        if (was) start(sem, sub, prt);
+        return r;
+    }
+
+    /** Ajoute du travail non traqué (kind=manual, cf. engine.Tracker.add) : aujourd'hui finit maintenant, sinon à 23:59:59. */
+    public synchronized int addManual(String sem, String sub, String prt, int minutes, int daysAgo) throws IOException {
+        if (sub == null || prt == null || minutes <= 0) return 0;
+        LocalDate day = LocalDate.now().minusDays(daysAgo);
+        LocalDateTime mid = day.atStartOfDay();
+        LocalDateTime end = daysAgo == 0 ? LocalDateTime.now().withNano(0) : mid.plusHours(23).plusMinutes(59).plusSeconds(59);
+        int sec = (int) Math.min(minutes * 60L, Duration.between(mid, end).getSeconds());
+        if (sec <= 0) return 0;
+        Tree t = store.loadTree();
+        store.appendSession(end.minusSeconds(sec), end, sec, sem, t == null ? "Unknown" : t.categoryOf(sem, sub), sub, prt, "manual", "manual_add");
+        return sec;
+    }
 }

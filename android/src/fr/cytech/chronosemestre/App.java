@@ -17,6 +17,8 @@ public class App extends Application {
     private static App inst;
     private Store store;
     private Tracker tracker;
+    /** Secondes récupérées d'un chrono interrompu au démarrage (affiché comme sur PC). */
+    public int recovered;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -43,7 +45,7 @@ public class App extends Application {
             store = new Store(new File(d), device());
             store.ensureDirs();
             tracker = new Tracker(store, SystemClock::elapsedRealtime);
-            tracker.recover();
+            recovered = tracker.recover();
         }
         return tracker;
     }

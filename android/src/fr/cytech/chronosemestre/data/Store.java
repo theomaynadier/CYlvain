@@ -192,6 +192,9 @@ public final class Store {
 
     public void delete(Session s) throws IOException { mark(s, "delete"); }
 
+    /** Annule une suppression (Store.restore côté PC). */
+    public void restore(Session s) throws IOException { mark(s, "restore"); }
+
     // ---------- état en cours ----------
     public void writeState(Map<String, Object> st) throws IOException {
         atomicWrite(myState(), Json.write(st, 0));

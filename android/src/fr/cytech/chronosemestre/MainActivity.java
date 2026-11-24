@@ -1,15 +1,9 @@
 package fr.cytech.chronosemestre;
 
-import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,725 +11,822 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.animation.OvershootInterpolator;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import fr.cytech.chronosemestre.data.Session;
-import fr.cytech.chronosemestre.data.Stats;
 import fr.cytech.chronosemestre.data.Store;
 import fr.cytech.chronosemestre.data.Tracker;
 import fr.cytech.chronosemestre.data.Tree;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class MainActivity extends Activity {
-    static final int BG = 0xFF0F1115, CARD = 0xFF1A1D24, CHIP = 0xFF262A34, ACCENT = 0xFF8B7CF6, CORAL = 0xFFF2686B,
-            TXT = 0xFFF2F3F7, TXT2 = 0xFF9AA0AE, ORANGE = 0xFFFFB454, DARK = 0xFF14161B;
+import static fr.cytech.chronosemestre.Adw.*;
+
+/**
+ * Fenêtre principale = MainWindow de app.py, en disposition « téléphone » de libadwaita :
+ * même en-tête (semestre, mode discret, menu), les trois onglets Chrono / Stats / Journal passent
+ * dans une barre en bas (Adw.ViewSwitcherBar), le panneau chrono s'empile au-dessus de la liste.
+ */
+public class MainActivity extends Activity implements StealthView.Host, JournalPage.Host {
+    static final String HIDDEN = "••:••:••";
     private final Handler h = new Handler(Looper.getMainLooper());
-    private FrameLayout root;
-    private LinearLayout content;
-    private ScrollView scroll;
-    private LinearLayout snack;
-    private TextView snackText, snackAction;
-    private Runnable snackHide, snackUndo;
 
     // données
     private Tree tree;
     private List<Session> sessions = new ArrayList<>();
-    private Map<String, Map<String, Object>> others = new LinkedHashMap<>();
+    private List<String> others = new ArrayList<>();
     private long lastPrint = Long.MIN_VALUE;
-    private String mode = "";
-    private String selSem, selSub, selPart;
+    private String sem, sub, part;
+    private boolean hidden;
+    private int recoveredSec;
 
-    // vue principale
-    private TextView semChip, banner, totalDay, totalWeek;
-    private ChronoView ring;
-    private FrameLayout fab;
-    private ImageView fabIcon;
-    private GradientDrawable fabBg;
-    private boolean fabRunning;
-    private LinearLayout pickerBox, barsBox, historyBox, bannerBox;
-    private View pickerGroup;
+    // vues
+    private FrameLayout root, pages, toastLayer;
+    private LinearLayout normal, header, switcher;
+    private View statusView;
+    private DropDown semDrop;
+    private ScrollView chronoPage;
+    private StatsPage stats;
+    private JournalPage journal;
+    private StealthView stealth;
+    private String page = "chrono";
+    private final Map<String, LinearLayout> tabs = new LinkedHashMap<>();
+    private TextView catLbl, subjLbl, timeLbl, stateLbl, otherLbl, recoveredLbl;
+    private FrameLayout playBtn;
+    private TextView[] sumVal = new TextView[3], sumTitle = new TextView[3];
+    private LinearLayout listBox;
+    private final Map<String, TextView> chips = new LinkedHashMap<>();
+    private final Map<String, Group> catGroups = new LinkedHashMap<>();
 
-    private final Runnable second = new Runnable() {
-        @Override public void run() { updateLive(); h.postDelayed(this, 1000); }
+    private final Runnable tick = new Runnable() {
+        int n;
+        @Override public void run() {
+            if (++n % 12 == 0) reload(false);          // ~3 s : fichiers modifiés par un autre appareil ?
+            if (tree != null) {
+                if (!LocalDate.now().equals(day)) { day = LocalDate.now(); reload(true); }
+                update();
+            }
+            h.postDelayed(this, 250);
+        }
     };
-    private final Runnable poll = new Runnable() {
-        @Override public void run() { reloadIfChanged(false); h.postDelayed(this, 15_000); }
-    };
-
-    // ---------- helpers de dessin ----------
-    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
-
-    private GradientDrawable shape(int color, int radiusDp) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(dp(radiusDp));
-        return g;
-    }
-
-    private RippleDrawable ripple(int color, int radiusDp) {
-        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape(color, radiusDp), shape(0xFFFFFFFF, radiusDp));
-    }
-
-    private TextView text(String s, int sp, int color, boolean medium) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-        t.setFontFeatureSettings("tnum");
-        return t;
-    }
-
-    private LinearLayout card() {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(shape(CARD, 20));
-        c.setPadding(dp(20), dp(18), dp(20), dp(18));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(16);
-        c.setLayoutParams(lp);
-        return c;
-    }
-
-    private LinearLayout.LayoutParams lp(int w, int h2, int top) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h2);
-        p.topMargin = dp(top);
-        return p;
-    }
-
-    private TextView primaryButton(String s, View.OnClickListener l) {
-        TextView b = text(s, 16, 0xFF14102B, true);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(28), dp(14), dp(28), dp(14));
-        b.setBackground(ripple(ACCENT, 28));
-        b.setOnClickListener(l);
-        return b;
-    }
-
-    private void haptic(View v) {
-        v.performHapticFeedback(Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
-    }
+    private LocalDate day = LocalDate.now();
 
     // ---------- cycle de vie ----------
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Adw.init(this);
+        Window w = getWindow();
+        w.setStatusBarColor(BG);
+        w.setNavigationBarColor(BG);
         root = new FrameLayout(this);
         root.setBackgroundColor(BG);
-        scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
-        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-        buildSnack();
+        normal = vbox(this);
+        root.addView(normal, new FrameLayout.LayoutParams(-1, -1));
+        buildHeader();
+        pages = new FrameLayout(this);
+        pages.setFocusableInTouchMode(true);
+        normal.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1));
+        buildSwitcher();
+        toastLayer = new FrameLayout(this);
+        root.addView(toastLayer, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        root.setOnApplyWindowInsetsListener((v, in) -> {
-            int side = dp(20), l, t, r, bt;
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets i = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-                l = i.left; t = i.top; r = i.right; bt = i.bottom;
-            } else { l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bt = in.getSystemWindowInsetBottom(); }
-            content.setPadding(side + l, t + dp(12), side + r, bt + dp(40));
-            FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) snack.getLayoutParams();
-            sp.bottomMargin = bt + dp(16);
-            snack.setLayoutParams(sp);
-            return in;
-        });
-        root.requestApplyInsets();
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+        sem = App.get().prefs().getString("sem", null);
+        sub = emptyToNull(App.get().prefs().getString("sub", null));
+        part = emptyToNull(App.get().prefs().getString("part", null));
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-        }
     }
+
+    private static String emptyToNull(String s) { return s == null || s.isEmpty() ? null : s; }
 
     @Override protected void onResume() {
         super.onResume();
-        reloadIfChanged(true);
-        root.requestApplyInsets();
-        h.postDelayed(second, 1000);
-        h.postDelayed(poll, 15_000);
+        reload(true);
+        if (App.get().prefs().getBoolean("stealth", false) && tree != null) showStealth();
+        h.removeCallbacks(tick);
+        h.post(tick);
     }
 
     @Override protected void onPause() {
         super.onPause();
-        h.removeCallbacks(second);
-        h.removeCallbacks(poll);
+        h.removeCallbacks(tick);
     }
 
-    // ---------- snackbar maison ----------
-    private void buildSnack() {
-        snack = new LinearLayout(this);
-        snack.setOrientation(LinearLayout.HORIZONTAL);
-        snack.setGravity(Gravity.CENTER_VERTICAL);
-        snack.setBackground(shape(0xFF2C303B, 16));
-        snack.setPadding(dp(18), dp(4), dp(6), dp(4));
-        snack.setElevation(dp(8));
-        snackText = text("", 14, TXT, false);
-        snack.addView(snackText, new LinearLayout.LayoutParams(0, -2, 1));
-        snackAction = text("ANNULER", 13, ACCENT, true);
-        snackAction.setPadding(dp(14), dp(12), dp(14), dp(12));
-        snackAction.setBackground(ripple(0x00000000, 12));
-        snackAction.setOnClickListener(v -> { Runnable u = snackUndo; hideSnack(); if (u != null) u.run(); });
-        snack.addView(snackAction);
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        p.leftMargin = dp(16); p.rightMargin = dp(16); p.bottomMargin = dp(16);
-        snack.setLayoutParams(p);
-        snack.setVisibility(View.GONE);
-        root.addView(snack);
+    // ---------- en-tête ----------
+    private void buildHeader() {
+        header = hbox(this);
+        header.setPadding(dp(6), dp(6), dp(6), dp(6));
+        semDrop = new DropDown(this, new ArrayList<>(), 0, true, i -> {
+            if (tree != null && i < tree.semesters.size()) setSemester(tree.semesters.get(i).id);
+        });
+        header.addView(semDrop.view, lp(-2, dp(36)));
+        TextView title = label(this, "Chrono Semestre", 15, FG, 700);
+        title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        header.addView(iconButton(this, "terminal", 0, FG, 40, true, v -> showStealth()));
+        View menuBtn = iconButton(this, "menu", 0, FG, 40, true, null);
+        menuBtn.setOnClickListener(v -> openMenu(menuBtn));
+        header.addView(menuBtn);
+        normal.addView(header, lp(-1, dp(52)));
     }
 
-    private void showSnack(String msg, Runnable undo) {
-        snackText.setText(msg);
-        snackUndo = undo;
-        snackAction.setVisibility(undo == null ? View.GONE : View.VISIBLE);
-        if (undo == null) snack.setPadding(dp(18), dp(14), dp(18), dp(14)); else snack.setPadding(dp(18), dp(4), dp(6), dp(4));
-        if (snackHide != null) h.removeCallbacks(snackHide);
-        snack.setVisibility(View.VISIBLE);
-        snack.setAlpha(0);
-        snack.setTranslationY(dp(24));
-        snack.animate().alpha(1).translationY(0).setDuration(200).start();
-        snackHide = this::hideSnack;
-        h.postDelayed(snackHide, undo == null ? 2500 : 6000);
+    private void openMenu(View anchor) {
+        Adw.menu(anchor, new String[]{"Masquer / afficher les temps (Espace)", "Modifier les matières…", "Recharger les données",
+                "Ouvrir le dossier des données", "Raccourcis et aide", "Quitter (Ctrl+Q)"}, i -> {
+            switch (i) {
+                case 0: toggleHidden(); break;
+                case 1: editSubjects(); break;
+                case 2: lastPrint = Long.MIN_VALUE; reload(true); break;
+                case 3: dataFolder(); break;
+                case 4: help(); break;
+                case 5: quit(); break;
+            }
+        });
     }
 
-    private void hideSnack() {
-        if (snackHide != null) h.removeCallbacks(snackHide);
-        snack.animate().alpha(0).translationY(dp(24)).setDuration(160)
-                .withEndAction(() -> snack.setVisibility(View.GONE)).start();
+    // ---------- barre d'onglets (Adw.ViewSwitcherBar) ----------
+    private void buildSwitcher() {
+        switcher = hbox(this);
+        switcher.setPadding(dp(6), dp(6), dp(6), dp(6));
+        View top = new View(this);
+        top.setBackgroundColor(0xFF1F1F1F);
+        normal.addView(top, lp(-1, Math.max(1, dp(1))));
+        String[][] t = {{"chrono", "Chrono", "alarm"}, {"stats", "Stats", "view-reveal"}, {"journal", "Journal", "view-list"}};
+        for (String[] x : t) {
+            LinearLayout b = vbox(this);
+            b.setGravity(Gravity.CENTER);
+            b.addView(icon(this, x[2], FG, 18));
+            b.addView(label(this, x[1], 13, FG, 700), lp(-2, -2, dp(5)));
+            b.setOnClickListener(v -> showPage(x[0]));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(56), 1);
+            p.leftMargin = p.rightMargin = dp(3);
+            switcher.addView(b, p);
+            tabs.put(x[0], b);
+        }
+        normal.addView(switcher, lp(-1, -2));
     }
 
-    // ---------- accès / chargement ----------
-    private boolean hasAccess() {
-        return Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager();
+    private void showPage(String name) {
+        page = name;
+        for (Map.Entry<String, LinearLayout> e : tabs.entrySet())
+            e.getValue().setBackground(ripple(e.getKey().equals(name) ? BTN : 0, 8));
+        if (chronoPage == null) return;
+        chronoPage.setVisibility(name.equals("chrono") ? View.VISIBLE : View.GONE);
+        stats.setVisibility(name.equals("stats") ? View.VISIBLE : View.GONE);
+        journal.setVisibility(name.equals("journal") ? View.VISIBLE : View.GONE);
+        pages.requestFocus();          // la recherche du Journal ne prend pas le focus toute seule (Espace reste un raccourci)
+        onPage();
     }
 
-    private void reloadIfChanged(boolean force) {
-        if (!hasAccess()) { showPermission(); return; }
-        App app = App.get();
-        Tracker tr;
-        try { tr = app.tracker(); }
-        catch (RuntimeException e) { showEmpty(2, "Dossier inaccessible", String.valueOf(e.getMessage()), "Changer de dossier", v -> askFolder()); return; }
-        Store st = tr.store();
-        long fp = st.fingerprint();
-        if (!force && fp == lastPrint && !mode.isEmpty()) return;
-        lastPrint = fp;
-        if (!st.hasSubjects()) { showNoSubjects(st); return; }
-        Tree t = st.loadTree();
-        if (t == null) { showEmpty(2, "Liste de matières illisible", "subjects.json est invalide ou en cours de synchronisation.", "Réessayer", v -> { lastPrint = Long.MIN_VALUE; reloadIfChanged(true); }); return; }
-        tree = t;
-        sessions = st.loadSessions();
-        others = st.otherStates();
-        if (!mode.equals("main")) buildMain();
-        refreshMain();
+    private void onPage() {
+        if (tree == null) return;
+        if (page.equals("stats")) stats.refresh(tree, sessions, sem);
+        else if (page.equals("journal")) journal.refresh(tree, sessions);
     }
 
-    private void showEmpty(int kind, String title, String body, String button, View.OnClickListener l) {
-        mode = "empty:" + title;
-        content.removeAllViews();
-        content.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
-        content.setGravity(Gravity.CENTER);
-        content.addView(new Illustration(this, kind), new LinearLayout.LayoutParams(-2, -2));
-        TextView t = text(title, 22, TXT, true);
-        t.setGravity(Gravity.CENTER);
-        content.addView(t, lp(-2, -2, 24));
-        TextView b = text(body, 15, TXT2, false);
-        b.setGravity(Gravity.CENTER);
-        b.setLineSpacing(0, 1.2f);
-        content.addView(b, lp(-2, -2, 10));
-        if (button != null) content.addView(primaryButton(button, l), lp(-2, -2, 28));
-    }
+    // ---------- chargement ----------
+    private boolean hasAccess() { return Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager(); }
 
-    private void showPermission() {
-        if (mode.equals("perm")) return;
-        showEmpty(0, "Accès aux fichiers requis",
-                "Chrono Semestre lit et écrit le dossier synchronisé par Syncthing (" + App.DEFAULT_DIR
-                        + "). Android demande pour cela l'autorisation « Accès à tous les fichiers ».",
+    private void reload(boolean force) {
+        if (!hasAccess()) { status("folder", "Accès aux fichiers requis",
+                "Chrono Semestre lit et écrit le dossier synchronisé (" + App.DEFAULT_DIR + "). Android demande pour cela l'autorisation « Accès à tous les fichiers ».",
                 "Ouvrir les réglages", v -> {
                     Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()));
                     try { startActivity(i); } catch (RuntimeException e) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
-                });
-        mode = "perm";
-    }
-
-    private void showNoSubjects(Store st) {
-        showEmpty(1, "En attente de la synchronisation",
-                "subjects.json n'existe pas encore dans " + st.root + ". Laisse Syncthing finir sa première synchro avec le PC : l'écran se met à jour tout seul.\n\n"
-                        + "Sans PC, tu peux créer la liste par défaut. Attention : si le PC en a une autre, il y aurait deux versions.",
-                "Créer la liste par défaut", v -> {
-                    try { st.createDefaultSubjects(); lastPrint = Long.MIN_VALUE; reloadIfChanged(true); }
-                    catch (Exception e) { Toast.makeText(this, "Échec : " + e.getMessage(), Toast.LENGTH_LONG).show(); }
-                });
-        mode = "nosubjects";
-    }
-
-    // ---------- vue principale ----------
-    private void buildMain() {
-        mode = "main";
-        content.removeAllViews();
-        content.setMinimumHeight(0);
-        content.setGravity(Gravity.TOP);
-
-        // en-tête
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(text("CHRONO SEMESTRE", 11, TXT2, true));
-        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH));
-        titles.addView(text(Character.toUpperCase(date.charAt(0)) + date.substring(1), 20, TXT, true));
-        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
-        semChip = text("—", 14, TXT, true);
-        semChip.setPadding(dp(16), dp(9), dp(16), dp(9));
-        semChip.setBackground(ripple(CHIP, 20));
-        semChip.setOnClickListener(v -> chooseSemester());
-        head.addView(semChip);
-        ImageView more = new ImageView(this);
-        more.setImageResource(R.drawable.ic_more);
-        more.setPadding(dp(10), dp(10), dp(10), dp(10));
-        more.setBackground(ripple(0x00000000, 24));
-        more.setContentDescription("Menu");
-        more.setOnClickListener(v -> {
-            PopupMenu pm = new PopupMenu(this, v);
-            pm.getMenu().add(0, 1, 0, "Ajouter une matière…");
-            pm.getMenu().add(0, 2, 1, "Objectif quotidien…");
-            pm.getMenu().add(0, 3, 2, "Dossier de données…");
-            pm.setOnMenuItemClickListener(it -> {
-                if (it.getItemId() == 1) addSubjectDialog();
-                else if (it.getItemId() == 2) goalDialog();
-                else askFolder();
-                return true;
-            });
-            pm.show();
-        });
-        head.addView(more, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        content.addView(head, new LinearLayout.LayoutParams(-1, -2));
-
-        // bandeau autre appareil
-        bannerBox = new LinearLayout(this);
-        bannerBox.setOrientation(LinearLayout.HORIZONTAL);
-        bannerBox.setGravity(Gravity.CENTER_VERTICAL);
-        bannerBox.setBackground(shape(ORANGE, 20));
-        bannerBox.setPadding(dp(18), dp(14), dp(18), dp(14));
-        bannerBox.setVisibility(View.GONE);
-        View dot = new View(this);
-        dot.setBackground(shape(0xFF5A3A00, 6));
-        bannerBox.addView(dot, new LinearLayout.LayoutParams(dp(10), dp(10)));
-        banner = text("", 14, 0xFF2A1A00, true);
-        banner.setPadding(dp(12), 0, 0, 0);
-        bannerBox.addView(banner, new LinearLayout.LayoutParams(0, -2, 1));
-        content.addView(bannerBox, lp(-1, -2, 16));
-
-        // anneau
-        ring = new ChronoView(this);
-        ring.setOnLongClickListener(v -> { goalDialog(); return true; });
-        content.addView(ring, lp(-2, -2, 12));
-        ((LinearLayout.LayoutParams) ring.getLayoutParams()).gravity = Gravity.CENTER_HORIZONTAL;
-
-        // FAB
-        fab = new FrameLayout(this);
-        fabBg = new GradientDrawable();
-        fabBg.setShape(GradientDrawable.OVAL);
-        fabBg.setColor(ACCENT);
-        fab.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), fabBg, shape(0xFFFFFFFF, 60)));
-        fab.setElevation(dp(8));
-        fab.setClickable(true);
-        fab.setContentDescription("Démarrer ou mettre en pause");
-        fabIcon = new ImageView(this);
-        fabIcon.setImageResource(R.drawable.ic_play);
-        fab.addView(fabIcon, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER));
-        fab.setOnClickListener(v -> onToggle());
-        LinearLayout.LayoutParams fl = lp(dp(76), dp(76), 18);
-        fl.gravity = Gravity.CENTER_HORIZONTAL;
-        content.addView(fab, fl);
-        fabRunning = false;
-
-        // sélection
-        LinearLayout pc = card();
-        pickerGroup = pc;
-        pc.addView(text("Matière", 17, TXT, true));
-        pickerBox = new LinearLayout(this);
-        pickerBox.setOrientation(LinearLayout.VERTICAL);
-        pc.addView(pickerBox, lp(-1, -2, 4));
-        content.addView(pc);
-
-        // aujourd'hui
-        LinearLayout tc = card();
-        tc.addView(text("Aujourd'hui", 17, TXT, true));
-        LinearLayout tot = new LinearLayout(this);
-        LinearLayout a = new LinearLayout(this); a.setOrientation(LinearLayout.VERTICAL);
-        a.addView(text("JOUR", 11, TXT2, true));
-        totalDay = text("0:00", 28, TXT, true);
-        a.addView(totalDay);
-        LinearLayout b = new LinearLayout(this); b.setOrientation(LinearLayout.VERTICAL);
-        b.addView(text("SEMAINE", 11, TXT2, true));
-        totalWeek = text("0:00", 28, TXT, true);
-        b.addView(totalWeek);
-        tot.addView(a, new LinearLayout.LayoutParams(0, -2, 1));
-        tot.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-        tc.addView(tot, lp(-1, -2, 12));
-        barsBox = new LinearLayout(this);
-        barsBox.setOrientation(LinearLayout.VERTICAL);
-        tc.addView(barsBox, lp(-1, -2, 8));
-        content.addView(tc);
-
-        // historique
-        LinearLayout hc = card();
-        hc.addView(text("Historique du jour", 17, TXT, true));
-        historyBox = new LinearLayout(this);
-        historyBox.setOrientation(LinearLayout.VERTICAL);
-        hc.addView(historyBox, lp(-1, -2, 6));
-        content.addView(hc);
-    }
-
-    private List<String> semIds() {
-        List<String> l = new ArrayList<>();
-        if (tree != null) for (Tree.Semester s : tree.semesters) l.add(s.id);
-        return l;
-    }
-
-    private List<String> subjectsOf(String sem) {
-        List<String> l = new ArrayList<>();
-        Tree.Semester s = tree == null ? null : tree.semester(sem);
-        if (s != null) for (Tree.Category c : s.categories) l.addAll(c.subjects);
-        return l;
-    }
-
-    /** Valide / restaure la sélection (chrono en cours > sélection courante > préférences). */
-    private void normalizeSelection() {
-        Tracker tr = App.get().tracker();
-        if (tr.running && tr.semester != null) { selSem = tr.semester; selSub = tr.subject; selPart = tr.part; return; }
-        List<String> sems = semIds();
-        if (selSem == null || !sems.contains(selSem)) selSem = App.get().prefs().getString("sem", null);
-        if (selSem == null || !sems.contains(selSem)) selSem = sems.isEmpty() ? null : sems.get(sems.size() - 1);
-        List<String> subs = subjectsOf(selSem);
-        if (selSub == null || !subs.contains(selSub)) selSub = App.get().prefs().getString("sub", null);
-        if (selSub == null || !subs.contains(selSub)) selSub = subs.isEmpty() ? null : subs.get(0);
-        if (selPart == null || !tree.parts.contains(selPart)) selPart = App.get().prefs().getString("part", null);
-        if (selPart == null || !tree.parts.contains(selPart)) selPart = tree.parts.isEmpty() ? null : tree.parts.get(0);
-    }
-
-    private void refreshMain() {
-        normalizeSelection();
-        buildPicker();
-        updateLive();
-        buildHistory();
-    }
-
-    private void saveLast() {
-        if (selSem == null) return;
-        App.get().prefs().edit().putString("sem", selSem).putString("sub", selSub == null ? "" : selSub)
-                .putString("part", selPart == null ? "" : selPart).apply();
-    }
-
-    private boolean locked() { return App.get().tracker().running; }
-
-    private TextView chip(String s, boolean on, View.OnClickListener l) {
-        TextView c = text(s, 14, on ? 0xFF14102B : TXT, true);
-        c.setPadding(dp(16), dp(10), dp(16), dp(10));
-        c.setBackground(ripple(on ? ACCENT : CHIP, 20));
-        c.setOnClickListener(l);
-        return c;
-    }
-
-    private void buildPicker() {
-        pickerBox.removeAllViews();
-        Tree.Semester sem = tree.semester(selSem);
-        if (sem == null || sem.categories.isEmpty()) {
-            TextView t = text("Aucune matière dans ce semestre. Ajoute-en une depuis le menu.", 14, TXT2, false);
-            pickerBox.addView(t, lp(-1, -2, 8));
-        } else for (Tree.Category c : sem.categories) {
-            if (c.subjects.isEmpty()) continue;
-            pickerBox.addView(text(c.name.toUpperCase(Locale.FRENCH), 11, TXT2, true), lp(-2, -2, 14));
-            FlowLayout f = new FlowLayout(this);
-            for (String s : c.subjects) {
-                f.addView(chip(s, s.equals(selSub), v -> {
-                    if (locked()) { showSnack("Mets le chrono en pause pour changer de matière.", null); return; }
-                    selSub = s; saveLast(); buildPicker(); updateLive();
-                }));
-            }
-            pickerBox.addView(f, lp(-1, -2, 8));
-        }
-        // CM / TD / Annale
-        LinearLayout seg = new LinearLayout(this);
-        seg.setBackground(shape(0xFF11131A, 16));
-        seg.setPadding(dp(4), dp(4), dp(4), dp(4));
-        for (String p : tree.parts) {
-            TextView t = text(p, 14, p.equals(selPart) ? 0xFF14102B : TXT2, true);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, dp(10), 0, dp(10));
-            t.setBackground(p.equals(selPart) ? ripple(ACCENT, 13) : ripple(0x00000000, 13));
-            t.setOnClickListener(v -> {
-                if (locked()) { showSnack("Mets le chrono en pause pour changer de partie.", null); return; }
-                selPart = p; saveLast(); buildPicker(); updateLive();
-            });
-            seg.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        pickerBox.addView(seg, lp(-1, -2, 18));
-        pickerBox.setAlpha(locked() ? 0.45f : 1f);
-        semChip.setText(selSem == null ? "Aucun semestre" : selSem);
-    }
-
-    private void chooseSemester() {
-        if (locked()) { showSnack("Mets le chrono en pause pour changer de semestre.", null); return; }
-        final List<String> sems = semIds();
-        if (sems.isEmpty()) { showSnack("Aucun semestre dans subjects.json.", null); return; }
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Semestre")
-                .setItems(sems.toArray(new String[0]), (d, i) -> {
-                    selSem = sems.get(i);
-                    selSub = null;
-                    saveLast();
-                    refreshMain();
-                }).show();
-    }
-
-    private void goalDialog() {
-        final int[] mins = {60, 120, 180, 240, 300, 360, 480};
-        String[] labels = new String[mins.length];
-        int cur = goalMin(), sel = -1;
-        for (int i = 0; i < mins.length; i++) { labels[i] = mins[i] / 60 + " h par jour"; if (mins[i] == cur) sel = i; }
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Objectif quotidien")
-                .setSingleChoiceItems(labels, sel, (d, i) -> {
-                    App.get().prefs().edit().putInt("goal_min", mins[i]).apply();
-                    d.dismiss();
-                    updateLive();
-                }).show();
-    }
-
-    private int goalMin() { return Math.max(1, App.get().prefs().getInt("goal_min", 240)); }
-
-    private void onToggle() {
-        haptic(fab);
-        fab.animate().scaleX(0.86f).scaleY(0.86f).setDuration(90).withEndAction(
-                () -> fab.animate().scaleX(1).scaleY(1).setDuration(220).setInterpolator(new OvershootInterpolator(3f)).start()).start();
-        Tracker tr = App.get().tracker();
-        if (tr.running) {
-            TimerService.pauseChrono(this);
-            lastPrint = Long.MIN_VALUE;
-            reloadIfChanged(true);
+                }); return; }
+        Tracker tr;
+        try { tr = App.get().tracker(); }
+        catch (RuntimeException e) { status("folder", "Dossier inaccessible", String.valueOf(e.getMessage()), "Changer de dossier", v -> askFolder()); return; }
+        recoveredSec = App.get().recovered;
+        Store st = tr.store();
+        long fp = st.fingerprint();
+        if (!force && fp == lastPrint) return;
+        boolean first = lastPrint == Long.MIN_VALUE || tree == null;
+        lastPrint = fp;
+        if (!st.hasSubjects()) {
+            status("folder", "En attente de la synchronisation", "subjects.json n'existe pas encore dans " + st.root
+                    + ". Laisse Syncthing finir sa première synchro avec le PC.\n\nSans PC, tu peux créer la liste par défaut.",
+                    "Créer la liste par défaut", v -> {
+                        try { st.createDefaultSubjects(); lastPrint = Long.MIN_VALUE; reload(true); }
+                        catch (Exception e) { toast("Échec : " + e.getMessage(), null); }
+                    });
             return;
         }
-        if (selSem == null || selSub == null || selPart == null) {
-            showSnack(selSem == null ? "Aucun semestre disponible." : "Choisis d'abord une matière.", null);
-            if (pickerGroup != null) pickerGroup.animate().translationX(dp(10)).setDuration(60).withEndAction(
-                    () -> pickerGroup.animate().translationX(0).setDuration(300).setInterpolator(new OvershootInterpolator(6f)).start()).start();
-            return;
-        }
-        tr.start(selSem, selSub, selPart);
-        TimerService.startChrono(this);
-        buildPicker();
-        updateLive();
-    }
-
-    private static String hms(long s) {
-        s = Math.max(0, s);
-        return String.format(Locale.FRENCH, "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60);
-    }
-
-    /** h:mm */
-    private static String hm(long s) {
-        long m = Math.round(Math.abs(s) / 60.0);
-        return (s < 0 ? "-" : "") + m / 60 + ":" + String.format(Locale.FRENCH, "%02d", m % 60);
-    }
-
-    private void setFab(boolean running) {
-        if (running == fabRunning) return;
-        fabRunning = running;
-        fabIcon.setImageResource(running ? R.drawable.ic_pause : R.drawable.ic_play);
-        ValueAnimator va = ValueAnimator.ofObject(new ArgbEvaluator(), running ? ACCENT : CORAL, running ? CORAL : ACCENT);
-        va.setDuration(260);
-        va.addUpdateListener(a -> fabBg.setColor((Integer) a.getAnimatedValue()));
-        va.start();
-    }
-
-    private void updateLive() {
-        if (!mode.equals("main") || tree == null) return;
-        Tracker tr = App.get().tracker();
-        int run = tr.elapsed();
-        boolean r = tr.running;
-        setFab(r);
-        pickerBox.setAlpha(r ? 0.45f : 1f);
-
-        LocalDate today = LocalDate.now();
-        long inRun = r ? run : 0;
-        long day = Stats.day(sessions, today, null, null, null) + inRun;
-        long week = Stats.week(sessions, today, null) + inRun;
-        int goal = goalMin() * 60;
-        float prog = day / (float) goal;
-        String sub = r ? tr.subject + " · " + tr.part : (selSub == null ? "Aucune matière" : selSub + " · " + (selPart == null ? "" : selPart));
-        ring.set(hms(run), sub, hm(day) + " / " + hm(goal) + " · " + Math.round(Math.min(prog, 9.99f) * 100) + " %", prog, r);
-        totalDay.setText(hm(day));
-        totalWeek.setText(hm(week));
-
-        // bandeau autre appareil
-        String msg = null;
-        for (Map.Entry<String, Map<String, Object>> e : others.entrySet()) {
+        Tree t = st.loadTree();
+        if (t == null) { status("edit-find", "Liste de matières illisible", "subjects.json est invalide ou en cours de synchronisation.", "Réessayer", v -> { lastPrint = Long.MIN_VALUE; reload(true); }); return; }
+        boolean treeChanged = tree == null || !String.valueOf(t.toJson()).equals(String.valueOf(tree.toJson()));
+        tree = t;
+        sessions = st.loadSessions();
+        others = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+        for (Map.Entry<String, Map<String, Object>> e : st.otherStates().entrySet()) {
             Map<String, Object> s = e.getValue();
             if (!Boolean.TRUE.equals(s.get("running"))) continue;
             try {
                 LocalDateTime ck = Session.parseDate(String.valueOf(s.get("checkpoint_iso")));
-                if (Duration.between(ck, LocalDateTime.now()).abs().getSeconds() < 120) {
-                    msg = "Chrono en cours sur " + e.getKey() + " : " + s.get("subject") + " " + s.get("part");
-                    break;
-                }
-            } catch (RuntimeException x) { /* ignoré */ }
+                if (Math.abs(java.time.Duration.between(ck, now).getSeconds()) < 120) others.add(e.getKey());
+            } catch (RuntimeException ignored) { }
         }
-        bannerBox.setVisibility(msg == null ? View.GONE : View.VISIBLE);
-        if (msg != null) banner.setText(msg);
-
-        // barres par matière
-        barsBox.removeAllViews();
-        Map<String, Long> per = new LinkedHashMap<>();
-        for (Session x : sessions) if (x.day().equals(today) && x.subject != null && !x.subject.isEmpty())
-            per.merge(x.subject, (long) x.duration, Long::sum);
-        if (r && tr.subject != null) per.merge(tr.subject, (long) run, Long::sum);
-        List<String> names = new ArrayList<>();
-        List<Long> vals = new ArrayList<>();
-        long max = 0;
-        for (Map.Entry<String, Long> e : per.entrySet()) {
-            if (e.getValue() <= 0) continue;
-            names.add(e.getKey()); vals.add(e.getValue()); max = Math.max(max, e.getValue());
-        }
-        if (names.isEmpty()) barsBox.addView(text("Rien d'enregistré pour le moment.", 14, TXT2, false), lp(-2, -2, 6));
-        for (int i = 0; i < names.size(); i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.addView(text(names.get(i), 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(text(hm(vals.get(i)), 14, TXT2, true));
-            barsBox.addView(row, lp(-1, -2, 12));
-            LinearLayout bar = new LinearLayout(this);
-            bar.setBackground(shape(0xFF262A34, 4));
-            bar.setWeightSum(max);
-            View fill = new View(this);
-            fill.setBackground(shape(ACCENT, 4));
-            bar.addView(fill, new LinearLayout.LayoutParams(0, -1, vals.get(i)));
-            barsBox.addView(bar, lp(-1, dp(8), 6));
-        }
+        normalize();
+        if (chronoPage == null) buildPages();
+        if (first || treeChanged) rebuild();
+        onPage();
+        update();
     }
 
-    private void buildHistory() {
-        historyBox.removeAllViews();
-        LocalDate today = LocalDate.now();
-        List<Session> day = new ArrayList<>();
-        for (Session s : sessions) if (s.day().equals(today)) day.add(s);
-        java.util.Collections.reverse(day);
-        if (day.isEmpty()) { historyBox.addView(text("Rien aujourd'hui.", 14, TXT2, false), lp(-2, -2, 6)); return; }
-        for (Session s : day) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(4), dp(12), dp(4), dp(12));
-            row.setBackground(ripple(0x00000000, 12));
-            boolean adj = "adjust".equals(s.kind), man = "manual".equals(s.kind);
-            TextView time = text(String.format(Locale.FRENCH, "%02d:%02d", s.start.getHour(), s.start.getMinute()), 14, TXT2, true);
-            row.addView(time, new LinearLayout.LayoutParams(dp(56), -2));
-            String label = adj ? "\u00B1 Ajustement" : s.subject + " " + s.part + (man ? " \u00B7 ajout manuel" : "");
-            LinearLayout mid = new LinearLayout(this);
-            mid.setOrientation(LinearLayout.VERTICAL);
-            if (adj) label = "\u00B1 Ajustement \u00B7 " + s.subject + " " + s.part;
-            mid.addView(text(label, 15, adj ? TXT2 : TXT, false));
-            String note = s.note == null ? "" : s.note.trim();
-            if (!note.isEmpty() && !adj && !man && !note.equals("recovered") && !note.equals("auto")) {
-                TextView n = text(note, 12, TXT2, false);
-                n.setMaxLines(2);
-                mid.addView(n);
-            }
-            row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(text(hm(s.duration), 15, adj ? TXT2 : TXT, true));
-            row.setOnLongClickListener(v -> {
-                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                try {
-                    App.get().store().delete(s);
-                    lastPrint = Long.MIN_VALUE; reloadIfChanged(true);
-                    showSnack("Session supprimée", () -> {
-                        try { App.get().store().mark(s, "restore"); lastPrint = Long.MIN_VALUE; reloadIfChanged(true); }
-                        catch (Exception e) { Toast.makeText(this, "Échec : " + e.getMessage(), Toast.LENGTH_LONG).show(); }
-                    });
-                } catch (Exception e) { Toast.makeText(this, "Échec : " + e.getMessage(), Toast.LENGTH_LONG).show(); }
-                return true;
-            });
-            historyBox.addView(row);
+    private void status(String icon, String title, String body, String button, View.OnClickListener l) {
+        pages.removeAllViews();
+        chronoPage = null;
+        tree = null;
+        LinearLayout s = statusPage(this, icon, title, body);
+        if (button != null) s.addView(pill(this, button, ACCENT, FG, l), lp(-2, -2, dp(28)));
+        statusView = s;
+        pages.addView(s, new FrameLayout.LayoutParams(-1, -1));
+        switcher.setVisibility(View.GONE);
+        semDrop.view.setVisibility(View.INVISIBLE);
+    }
+
+    /** Semestre / matière / partie valides (Store.current_semester_id + config « last »). */
+    private void normalize() {
+        Tracker tr = App.get().tracker();
+        if (tr.running) { sem = tr.semester; sub = tr.subject; part = tr.part; return; }
+        List<String> ids = new ArrayList<>();
+        for (Tree.Semester s : tree.semesters) ids.add(s.id);
+        if (sem == null || !ids.contains(sem)) sem = ids.isEmpty() ? "S1" : ids.get(ids.size() - 1);
+        if (sub != null && !inSemester(sub)) sub = part = null;
+        if (part != null && !tree.parts.contains(part)) part = null;
+    }
+
+    private boolean inSemester(String s) {
+        for (Tree.Category c : cats()) if (c.subjects.contains(s)) return true;
+        return false;
+    }
+
+    private List<Tree.Category> cats() {
+        Tree.Semester s = tree == null ? null : tree.semester(sem);
+        return s == null ? new ArrayList<>() : s.categories;
+    }
+
+    private void save() {
+        App.get().prefs().edit().putString("sem", sem).putString("sub", sub == null ? "" : sub).putString("part", part == null ? "" : part).apply();
+    }
+
+    // ---------- pages ----------
+    private void buildPages() {
+        pages.removeAllViews();
+        switcher.setVisibility(View.VISIBLE);
+        semDrop.view.setVisibility(View.VISIBLE);
+        chronoPage = new ScrollView(this);
+        LinearLayout col = vbox(this);
+        col.setPadding(dp(16), dp(8), dp(16), dp(24));
+        chronoPage.addView(col);
+        col.addView(buildTimerPanel(), lp(-1, -2));
+        listBox = vbox(this);
+        col.addView(listBox, lp(-1, -2, dp(28)));
+        pages.addView(chronoPage, new FrameLayout.LayoutParams(-1, -1));
+        stats = new StatsPage(this);
+        pages.addView(stats, new FrameLayout.LayoutParams(-1, -1));
+        journal = new JournalPage(this, this);
+        pages.addView(journal, new FrameLayout.LayoutParams(-1, -1));
+        showPage(page);
+        stats.setHidden(hidden);
+        journal.setHidden(hidden);
+    }
+
+    private View buildTimerPanel() {
+        LinearLayout box = vbox(this);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        catLbl = label(this, "", 12, DIM, 700);
+        catLbl.setLetterSpacing(0.05f);
+        subjLbl = label(this, "", 24, FG, 700);
+        subjLbl.setGravity(Gravity.CENTER);
+        timeLbl = label(this, "00:00:00", 64, FG, 300);
+        timeLbl.setFontFeatureSettings("tnum");
+        timeLbl.setSingleLine(true);
+        stateLbl = label(this, "", 18, FG, 400);
+        otherLbl = label(this, "", 13, DIM, 400);
+        otherLbl.setVisibility(View.GONE);
+        box.addView(catLbl, lp(-2, -2, dp(12)));
+        box.addView(subjLbl, lp(-2, -2, dp(10)));
+        box.addView(timeLbl, lp(-2, -2, dp(10)));
+        box.addView(stateLbl, lp(-2, -2, dp(10)));
+        box.addView(otherLbl, lp(-2, -2, dp(8)));
+        LinearLayout btns = hbox(this);
+        btns.setGravity(Gravity.CENTER);
+        FrameLayout subB = iconButton(this, "minus", BTN, FG, 48, true, v -> askSubtract());
+        playBtn = iconButton(this, "play", ACCENT, FG, 72, true, v -> toggle());
+        FrameLayout addB = iconButton(this, "plus", BTN, FG, 48, true, v -> askAdd());
+        btns.addView(subB);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(72), dp(72));
+        pp.leftMargin = pp.rightMargin = dp(12);
+        btns.addView(playBtn, pp);
+        btns.addView(addB);
+        box.addView(btns, lp(-2, -2, dp(18)));
+        LinearLayout summary = boxedList(this);
+        String[] titles = {"Total matière", "Total catégorie", "Total du jour"};
+        for (int i = 0; i < 3; i++) {
+            Row r = new Row(this, titles[i], null);
+            sumTitle[i] = r.title;
+            sumVal[i] = label(this, "", 15, FG, 700);
+            sumVal[i].setFontFeatureSettings("tnum");
+            r.add(sumVal[i]);
+            addRow(summary, r.view);
         }
-        historyBox.addView(text("Appui long sur une ligne pour la supprimer.", 12, TXT2, false), lp(-2, -2, 6));
+        box.addView(summary, lp(-1, -2, dp(28)));
+        recoveredLbl = label(this, "", 13, DIM, 400);
+        recoveredLbl.setGravity(Gravity.CENTER);
+        box.addView(recoveredLbl, lp(-2, -2, dp(10)));
+        return box;
+    }
+
+    /** Liste des matières (rebuild de app.py) : un PreferencesGroup par catégorie, une ligne par matière avec CM / TD / Annale. */
+    private void rebuild() {
+        List<String> labels = new ArrayList<>();
+        for (Tree.Semester s : tree.semesters) labels.add(s.label == null ? s.id : s.label);
+        int si = 0;
+        for (int i = 0; i < tree.semesters.size(); i++) if (tree.semesters.get(i).id.equals(sem)) si = i;
+        semDrop.set(labels, si);
+        listBox.removeAllViews();
+        chips.clear();
+        catGroups.clear();
+        for (Tree.Category c : cats()) {
+            Group g = new Group(this, c.name, "");
+            catGroups.put(c.name, g);
+            for (String s : c.subjects) {
+                // comme l'ActionRow PC : nom puis CM / TD / Annale sur une ligne ; écran étroit : puces en dessous
+                boolean wide = getResources().getConfiguration().screenWidthDp >= 380;
+                LinearLayout row = wide ? hbox(this) : vbox(this);
+                row.setPadding(dp(14), dp(wide ? 6 : 12), dp(6), dp(wide ? 6 : 8));
+                row.setMinimumHeight(dp(52));
+                TextView name = label(this, s, 15, FG, 400);
+                name.setSingleLine(true);
+                name.setEllipsize(TextUtils.TruncateAt.END);
+                row.addView(name, wide ? new LinearLayout.LayoutParams(0, -2, 1) : lp(-2, -2));
+                LinearLayout cr = hbox(this);
+                for (String p : tree.parts) {
+                    TextView b = label(this, "", 14, FG, 700);
+                    b.setFontFeatureSettings("tnum");
+                    b.setGravity(Gravity.CENTER);
+                    b.setSingleLine(true);
+                    b.setPadding(dp(wide ? 7 : 4), dp(9), dp(wide ? 7 : 4), dp(9));
+                    b.setOnClickListener(v -> onChip(s, p));
+                    LinearLayout.LayoutParams lp = wide ? new LinearLayout.LayoutParams(-2, -2) : new LinearLayout.LayoutParams(0, -2, 1);
+                    lp.leftMargin = dp(wide ? 2 : 0);
+                    lp.rightMargin = dp(wide ? 0 : 6);
+                    cr.addView(b, lp);
+                    chips.put(s + "\u0000" + p, b);
+                }
+                row.addView(cr, wide ? lp(-2, -2) : lp(-1, -2, dp(6)));
+                addRow(g.list, row);
+            }
+            listBox.addView(g.view, lp(-1, -2, listBox.getChildCount() == 0 ? 0 : dp(24)));
+        }
+        update();
+    }
+
+    private void onChip(String s, String p) {
+        if (s.equals(sub) && p.equals(part)) toggle();
+        else select(s, p, true);
+    }
+
+    // ---------- temps (engine.Tracker) ----------
+    @Override public long today(String subject, String prt) {
+        LocalDate d = LocalDate.now();
+        long t = 0;
+        for (Session s : sessions) {
+            if (!s.day().equals(d) || !s.subject.equals(subject)) continue;
+            if (prt != null ? !s.part.equals(prt) : !tree.parts.contains(s.part)) continue;
+            t += s.duration;
+        }
+        Tracker tr = App.get().tracker();
+        if (tr.running && subject.equals(tr.subject) && (prt == null || prt.equals(tr.part))) t += tr.elapsed();
+        return Math.max(0, t);
+    }
+
+    @Override public long todayCategory(String name) {
+        for (Tree.Category c : cats()) if (c.name.equals(name)) {
+            long t = 0;
+            for (String s : c.subjects) t += today(s, null);
+            return t;
+        }
+        return 0;
+    }
+
+    @Override public long todayTotal() {
+        long t = 0;
+        for (Tree.Category c : cats()) t += todayCategory(c.name);
+        return t;
+    }
+
+    @Override public long current() { return sub != null && part != null ? today(sub, part) : 0; }
+
+    static String hms(long sec) {
+        sec = Math.max(0, sec);
+        return String.format(Locale.ROOT, "%02d:%02d:%02d", sec / 3600, sec % 3600 / 60, sec % 60);
+    }
+
+    /** engine.fmt_short */
+    static String fmtShort(long sec) {
+        sec = Math.max(0, sec);
+        long hh = sec / 3600, m = sec % 3600 / 60;
+        return hh > 0 ? hh + "h" + (m < 10 ? "0" : "") + m : m + " min";
+    }
+
+    private String time(long s) { return hidden ? HIDDEN : hms(s); }
+
+    // ---------- mise à jour ----------
+    private void update() {
+        if (tree == null || chronoPage == null) return;
+        boolean running = App.get().tracker().running;
+        otherLbl.setVisibility(others.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!others.isEmpty()) otherLbl.setText("Chrono en cours sur " + TextUtils.join(", ", others));
+        for (Map.Entry<String, TextView> e : chips.entrySet()) {
+            String[] k = e.getKey().split("\u0000");
+            TextView b = e.getValue();
+            b.setText(k[1] + "  " + (hidden ? HIDDEN.substring(0, 5) : hms(today(k[0], k[1])).substring(0, 5)));
+            boolean active = k[0].equals(sub) && k[1].equals(part);
+            int bg = active && running ? ACCENT : active ? ACCENT_BG : 0;
+            Object tag = b.getTag();
+            if (tag == null || (int) tag != bg) {
+                b.setTag(bg);
+                b.setBackground(ripple(bg, 6));
+                b.setTextColor(active && !running ? ACCENT_FG : FG);
+            }
+        }
+        for (Map.Entry<String, Group> e : catGroups.entrySet())
+            e.getValue().setDescription(hidden ? null : "Aujourd'hui : " + fmtShort(todayCategory(e.getKey())));
+        if (sub != null && part != null) {
+            String cat = tree.categoryOf(sem, sub);
+            catLbl.setText(cat.toUpperCase(Locale.FRENCH));
+            catLbl.setVisibility(View.VISIBLE);
+            subjLbl.setText(sub + " · " + part);
+            sumVal[0].setText(time(today(sub, null)));
+            sumTitle[1].setText("Total " + cat);
+            sumVal[1].setText(time(todayCategory(cat)));
+        } else {
+            catLbl.setText("");
+            catLbl.setVisibility(View.GONE);
+            subjLbl.setText("Choisis une matière");
+            sumVal[0].setText("—");
+            sumTitle[1].setText("Total catégorie");
+            sumVal[1].setText("—");
+        }
+        sumVal[2].setText(time(todayTotal()));
+        timeLbl.setText(time(current()));
+        timeLbl.setTextColor(running ? ACCENT : FG);
+        stateLbl.setText(running ? "● En cours" : "○ En pause");
+        stateLbl.setTextColor(running ? SUCCESS : FG);
+        ((android.widget.ImageView) playBtn.getChildAt(0)).setImageDrawable(new Sym(running ? "pause" : "play", FG));
+        boolean ok = sub != null && part != null;
+        playBtn.setEnabled(ok);
+        playBtn.setAlpha(ok ? 1f : 0.5f);
+        recoveredLbl.setVisibility(recoveredSec >= 60 ? View.VISIBLE : View.GONE);
+        recoveredLbl.setText(fmtShort(recoveredSec) + " récupérées d'une session interrompue.");
+        if (stealth != null && stealth.getVisibility() == View.VISIBLE) { /* le terminal se redessine seul */ }
+    }
+
+    // ---------- actions (engine.Tracker) ----------
+    @Override public void toggle() {
+        Tracker tr = App.get().tracker();
+        if (tr.running) pause();
+        else start();
+    }
+
+    private void start() {
+        Tracker tr = App.get().tracker();
+        if (tr.running || sub == null || part == null) return;
+        tr.start(sem, sub, part);
+        TimerService.startChrono(this);
+        update();
+    }
+
+    @Override public void pause() {
+        if (!App.get().tracker().running) return;
+        TimerService.pauseChrono(this);
+        reload(true);
+    }
+
+    @Override public void select(String s, String p, boolean autostart) {
+        boolean was = App.get().tracker().running;
+        if (!(s.equals(sub) && p.equals(part))) {
+            pause();
+            sub = s;
+            part = p;
+            save();
+        }
+        if (autostart || was) start();
+        update();
+    }
+
+    @Override public void setSemester(String id) {
+        if (id.equals(sem)) return;
+        pause();
+        sem = id;
+        sub = part = null;
+        save();
+        rebuild();
+        onPage();
+    }
+
+    private void toggleHidden() {
+        hidden = !hidden;
+        if (stats != null) { stats.setHidden(hidden); journal.setHidden(hidden); }
+        update();
     }
 
     // ---------- dialogues ----------
-    private void addSubjectDialog() {
-        if (tree == null || !mode.equals("main")) return;
-        final Tree.Semester sem = tree.semester(selSem);
-        if (sem == null || sem.categories.isEmpty()) { showSnack("Aucune catégorie dans ce semestre.", null); return; }
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(24), dp(8), dp(24), 0);
-        final EditText name = new EditText(this);
-        name.setHint("Nom de la matière");
-        name.setSingleLine(true);
-        box.addView(name);
-        box.addView(text("Catégorie (" + sem.id + ")", 13, TXT2, false), lp(-2, -2, 12));
-        final RadioGroup rg = new RadioGroup(this);
-        final List<String> cats = new ArrayList<>();
-        for (Tree.Category c : sem.categories) {
-            RadioButton rb = new RadioButton(this);
-            rb.setId(View.generateViewId());
-            rb.setText(c.name);
-            rb.setTextColor(TXT);
-            rg.addView(rb);
-            cats.add(c.name);
-            if (cats.size() == 1) rb.setChecked(true);
-        }
-        box.addView(rg);
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Ajouter une matière").setView(box)
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Ajouter", (d, w) -> {
-                    String n = name.getText().toString().trim();
-                    int idx = rg.indexOfChild(rg.findViewById(rg.getCheckedRadioButtonId()));
-                    if (n.isEmpty() || idx < 0) return;
-                    Map<String, Object> op = new LinkedHashMap<>();
-                    op.put("op", "add_subject");
-                    op.put("semester", sem.id);
-                    op.put("category", cats.get(idx));
-                    op.put("subject", n);
-                    try { App.get().store().appendOp(op); lastPrint = Long.MIN_VALUE; reloadIfChanged(true); }
-                    catch (Exception e) { Toast.makeText(this, "Échec : " + e.getMessage(), Toast.LENGTH_LONG).show(); }
-                }).show();
+    private void askSubtract() {
+        if (sub == null || part == null) return;
+        Spin spin = new Spin(this, 1, 600, 1, 5);
+        new Alert(this, "Enlever des minutes", "Retirer du temps à " + sub + " " + part + " (aujourd'hui).")
+                .extra(spin.view).response("cancel", "Annuler", 0).response("ok", "Enlever", 2)
+                .show(id -> { if (id.equals("ok")) subtract(spin.get()); });
+    }
+
+    @Override public void subtract(int minutes) {
+        try {
+            int n = App.get().tracker().subtract(sem, sub, part, minutes);
+            reload(true);
+            if (stealth == null || stealth.getVisibility() != View.VISIBLE) toast(n / 60 + " min retirées", null);
+        } catch (Exception e) { toast("Échec : " + e.getMessage(), null); }
+    }
+
+    private void askAdd() {
+        if (sub == null || part == null) { toast("Choisis d'abord une matière", null); return; }
+        LinearLayout box = hbox(this);
+        box.setGravity(Gravity.CENTER);
+        Spin hours = new Spin(this, 0, 12, 1, 0), mins = new Spin(this, 0, 59, 5, 30);
+        box.addView(hours.view, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView hl = label(this, "h", 15, FG, 400);
+        hl.setPadding(dp(6), 0, dp(8), 0);
+        box.addView(hl);
+        box.addView(mins.view, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView ml = label(this, "min", 15, FG, 400);
+        ml.setPadding(dp(6), 0, 0, 0);
+        box.addView(ml);
+        LinearLayout col = vbox(this);
+        col.addView(box, lp(-1, -2));
+        DropDown dayDd = new DropDown(this, Arrays.asList("Aujourd'hui", "Hier", "Avant-hier"), 0, true, i -> { });
+        col.addView(dayDd.view, lp(-1, dp(40), dp(12)));
+        new Alert(this, "Ajouter du travail non traqué", "Temps fait sans chrono pour " + sub + " " + part + ".")
+                .extra(col).response("cancel", "Annuler", 0).response("ok", "Ajouter", 1)
+                .show(id -> { if (id.equals("ok")) addMinutes(hours.get() * 60 + mins.get(), dayDd.selected); });
+    }
+
+    @Override public void add(int minutes) { addMinutes(minutes, 0); }
+
+    private void addMinutes(int minutes, int daysAgo) {
+        try {
+            int n = App.get().tracker().addManual(sem, sub, part, minutes, daysAgo);
+            reload(true);
+            if (n > 0 && (stealth == null || stealth.getVisibility() != View.VISIBLE)) toast(fmtShort(n) + " ajoutées", null);
+        } catch (Exception e) { toast("Échec : " + e.getMessage(), null); }
+    }
+
+    private void help() {
+        new Alert(this, "Raccourcis",
+                "Toucher une matière CM / TD / Annale : la choisir et lancer le chrono\n"
+                        + "▶ : start / pause\n− : enlever des minutes\n+ : ajouter du travail non traqué (aujourd'hui, hier, avant-hier)\n"
+                        + "Icône terminal : mode discret (faux terminal) ⇄ normal\nMenu : masquer / afficher les temps\n\n"
+                        + "Avec un clavier : Entrée start / pause, Espace masquer, $ ou − enlever, + ajouter, F12 mode discret, ² ou Ctrl+Q quitter, Ctrl+R recharger.\n\n"
+                        + "Quitter l'app pendant un chrono le laisse tourner en arrière-plan (notification).")
+                .response("ok", "OK", 0).show(id -> { });
+    }
+
+    private void dataFolder() {
+        new Alert(this, "Dossier des données", App.get().dir())
+                .response("change", "Changer…", 0).response("ok", "OK", 1)
+                .show(id -> { if (id.equals("change")) askFolder(); });
     }
 
     private void askFolder() {
-        final EditText e = new EditText(this);
+        EditText e = new EditText(this);
         e.setText(App.get().dir());
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle("Dossier de données").setView(e)
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("OK", (d, w) -> {
-                    if (App.get().tracker().running) { Toast.makeText(this, "Arrête le chrono d'abord", Toast.LENGTH_LONG).show(); return; }
-                    String v = e.getText().toString().trim();
-                    if (v.isEmpty()) v = App.DEFAULT_DIR;
-                    App.get().prefs().edit().putString("dir", v).apply();
-                    mode = "";
+        e.setTextColor(FG);
+        e.setTypeface(font(400, false));
+        new Alert(this, "Dossier des données", null).extra(e).response("cancel", "Annuler", 0).response("ok", "OK", 1).show(id -> {
+            if (!id.equals("ok")) return;
+            if (App.get().tracker().running) { toast("Arrête le chrono d'abord", null); return; }
+            String v = e.getText().toString().trim();
+            App.get().prefs().edit().putString("dir", v.isEmpty() ? App.DEFAULT_DIR : v).apply();
+            chronoPage = null;
+            tree = null;
+            lastPrint = Long.MIN_VALUE;
+            reload(true);
+        });
+    }
+
+    /** « Modifier les matières… » : sur PC ça ouvre subjects.json ; ici on écrit les mêmes opérations (subjects-ops). */
+    private void editSubjects() {
+        if (tree == null) return;
+        LinearLayout col = vbox(this);
+        List<String> catNames = new ArrayList<>();
+        for (Tree.Category c : cats()) catNames.add(c.name);
+        LinearLayout list = boxedList(this);
+        for (Tree.Category c : cats()) for (String s : c.subjects) {
+            Row r = new Row(this, s, c.name);
+            r.add(iconButton(this, "trash", 0, FG, 36, true, v -> {
+                Map<String, Object> op = new LinkedHashMap<>();
+                op.put("op", "remove_subject");
+                op.put("semester", sem);
+                op.put("subject", s);
+                writeOp(op);
+                r.view.setVisibility(View.GONE);
+            }));
+            addRow(list, r.view);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(list);
+        col.addView(sv, new LinearLayout.LayoutParams(-1, Math.min(dp(260), getResources().getDisplayMetrics().heightPixels / 3)));
+        DropDown catDd = new DropDown(this, catNames.isEmpty() ? Arrays.asList("Info") : catNames, 0, true, i -> { });
+        col.addView(catDd.view, lp(-1, dp(40), dp(14)));
+        EditText name = new EditText(this);
+        name.setHint("Nouvelle matière");
+        name.setHintTextColor(DIM);
+        name.setTextColor(FG);
+        name.setSingleLine(true);
+        name.setTypeface(font(400, false));
+        col.addView(name, lp(-1, -2, dp(6)));
+        EditText newCat = new EditText(this);
+        newCat.setHint("ou nouvelle catégorie");
+        newCat.setHintTextColor(DIM);
+        newCat.setTextColor(FG);
+        newCat.setSingleLine(true);
+        newCat.setTypeface(font(400, false));
+        col.addView(newCat, lp(-1, -2));
+        new Alert(this, "Modifier les matières", "Semestre " + sem + ". Les changements se synchronisent avec le PC.")
+                .extra(col).response("close", "Fermer", 0).response("add", "Ajouter", 1).show(id -> {
+                    String nc = newCat.getText().toString().trim(), n = name.getText().toString().trim();
+                    if (id.equals("add")) {
+                        String category = nc.isEmpty() ? catDd.items.get(catDd.selected) : nc;
+                        if (!nc.isEmpty()) {
+                            Map<String, Object> op = new LinkedHashMap<>();
+                            op.put("op", "add_category");
+                            op.put("semester", sem);
+                            op.put("category", nc);
+                            writeOp(op);
+                        }
+                        if (!n.isEmpty()) {
+                            Map<String, Object> op = new LinkedHashMap<>();
+                            op.put("op", "add_subject");
+                            op.put("semester", sem);
+                            op.put("category", category);
+                            op.put("subject", n);
+                            writeOp(op);
+                        }
+                    }
                     lastPrint = Long.MIN_VALUE;
-                    reloadIfChanged(true);
-                }).show();
+                    reload(true);
+                });
+    }
+
+    private void writeOp(Map<String, Object> op) {
+        try { App.get().store().appendOp(op); }
+        catch (Exception e) { toast("Échec : " + e.getMessage(), null); }
+    }
+
+    // ---------- Journal ----------
+    @Override public void deleteSession(Session s, Runnable hideRow) {
+        try { App.get().store().delete(s); }
+        catch (Exception e) { toast("Échec : " + e.getMessage(), null); return; }
+        hideRow.run();
+        sessions.remove(s);
+        lastPrint = App.get().store().fingerprint();
+        update();
+        toast("Session supprimée : " + s.subject + " " + s.part, () -> {
+            try { App.get().store().restore(s); } catch (Exception ignored) { }
+            reload(true);
+        });
+    }
+
+    // ---------- Toast (Adw.Toast) ----------
+    private void toast(String msg, Runnable undo) {
+        toastLayer.removeAllViews();
+        LinearLayout t = hbox(this);
+        t.setBackground(round(TOAST, 999));
+        t.setPadding(dp(20), dp(6), dp(6), dp(6));
+        t.setElevation(dpf(6));
+        t.setMinimumHeight(dp(48));
+        TextView m = label(this, msg, 15, FG, 400);
+        m.setMaxLines(2);
+        t.addView(m, new LinearLayout.LayoutParams(0, -2, 1));
+        if (undo != null) {
+            TextView b = button(this, "Annuler", 0x00000000, FG, v -> { toastLayer.removeAllViews(); undo.run(); });
+            b.setBackground(ripple(0x1AFFFFFF, 999));
+            LinearLayout.LayoutParams p = lp(-2, -2);
+            p.leftMargin = dp(8);
+            t.addView(b, p);
+        } else t.setPadding(dp(20), dp(6), dp(20), dp(6));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        p.bottomMargin = dp(switcher.getVisibility() == View.VISIBLE && stealth == null || stealth != null && stealth.getVisibility() != View.VISIBLE ? 88 : 60);
+        p.leftMargin = p.rightMargin = dp(16);
+        toastLayer.addView(t, p);
+        t.setAlpha(0);
+        t.animate().alpha(1).setDuration(150).start();
+        h.postDelayed(() -> { if (t.getParent() != null) t.animate().alpha(0).setDuration(150).withEndAction(() -> toastLayer.removeView(t)).start(); },
+                undo != null ? 6000 : 3000);
+    }
+
+    // ---------- mode discret ----------
+    private void showStealth() {
+        if (tree == null) return;
+        App.get().prefs().edit().putBoolean("stealth", true).apply();
+        if (stealth == null) {
+            stealth = new StealthView(this, this);
+            root.addView(stealth, 1, new FrameLayout.LayoutParams(-1, -1));
+        }
+        normal.setVisibility(View.GONE);
+        stealth.setVisibility(View.VISIBLE);
+        getWindow().setStatusBarColor(0xFF2D2D2D);
+        getWindow().setNavigationBarColor(Color.BLACK);
+        stealth.resetScreen();
+        h.postDelayed(() -> { if (stealth.getVisibility() == View.VISIBLE) stealth.showKeyboard(); }, 350);
+        TimerService.refresh(this);
+    }
+
+    @Override public void switchToNormal() {
+        App.get().prefs().edit().putBoolean("stealth", false).apply();
+        if (stealth != null) {
+            stealth.setVisibility(View.GONE);
+            getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(stealth.getWindowToken(), 0);
+        }
+        normal.setVisibility(View.VISIBLE);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        TimerService.refresh(this);
+        reload(true);
+    }
+
+    @Override public Tree tree() { return tree; }
+    @Override public String sem() { return sem; }
+    @Override public String sub() { return sub; }
+    @Override public String part() { return part; }
+    @Override public boolean running() { return App.get().tracker().running; }
+
+    /** quit_clean : sauvegarde (pause) et quitte. */
+    @Override public void quit() {
+        pause();
+        App.get().prefs().edit().putBoolean("stealth", false).apply();
+        finishAndRemoveTask();
+    }
+
+    // ---------- clavier (mêmes touches que _on_key) ----------
+    /** En mode discret, toutes les touches vont au terminal (avant la vue qui a le focus). */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (stealth != null && stealth.getVisibility() == View.VISIBLE && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_UP
+                && e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) stealth.onKey(e.getKeyCode(), e);
+            return true;
+        }
+        // raccourcis avant les vues (sinon Espace / Entrée « cliquent » la vue qui a le focus)
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getKeyCode() != KeyEvent.KEYCODE_BACK && shortcut(e.getKeyCode(), e)) return true;
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override public boolean onKeyDown(int code, KeyEvent e) {
+        if (code == KeyEvent.KEYCODE_BACK) {
+            if (!page.equals("chrono")) { showPage("chrono"); return true; }
+            moveTaskToBack(true);          // le chrono continue, la fenêtre se cache
+            return true;
+        }
+        return super.onKeyDown(code, e);
+    }
+
+    private boolean shortcut(int code, KeyEvent e) {
+        if (tree == null) return false;
+        if (e.isCtrlPressed()) {
+            if (code == KeyEvent.KEYCODE_Q) { quit(); return true; }
+            if (code == KeyEvent.KEYCODE_R) { lastPrint = Long.MIN_VALUE; reload(true); return true; }
+            return false;
+        }
+        if (getCurrentFocus() instanceof EditText) return false;
+        char ch = (char) e.getUnicodeChar();
+        if (code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER) toggle();
+        else if (code == KeyEvent.KEYCODE_SPACE) toggleHidden();
+        else if (ch == '$' || ch == '-' || code == KeyEvent.KEYCODE_NUMPAD_SUBTRACT) askSubtract();
+        else if (ch == '+' || code == KeyEvent.KEYCODE_NUMPAD_ADD) askAdd();
+        else if (code == KeyEvent.KEYCODE_F12) showStealth();
+        else if (ch == '²') quit();
+        else return false;
+        return true;
     }
 }

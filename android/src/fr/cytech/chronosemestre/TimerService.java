@@ -40,6 +40,11 @@ public class TimerService extends Service {
         c.stopService(new Intent(c, TimerService.class));
     }
 
+    /** Met à jour la notification (passage en mode discret / normal). */
+    static void refresh(Context c) {
+        if (App.get().tracker().running) startChrono(c);
+    }
+
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -70,14 +75,15 @@ public class TimerService extends Service {
                 new Intent(this, TimerService.class).setAction(ACTION_PAUSE), fl);
         Notification.Action a = new Notification.Action.Builder(
                 Icon.createWithResource(this, R.drawable.ic_pause), "Pause", pause).build();
-        String subj = t.subject == null ? "Chrono" : t.subject;
-        String part = t.part == null ? "" : " · " + t.part;
+        boolean stealth = App.get().prefs().getBoolean("stealth", false);
+        String subj = stealth ? "Terminal" : t.subject == null ? "Chrono" : t.subject;
+        String part = stealth || t.part == null ? "" : " · " + t.part;
         String sem = t.semester == null ? "" : " · " + t.semester;
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_timer)
-                .setColor(0xFF8B7CF6)
+                .setColor(0xFFE95420)
                 .setContentTitle(subj + part)
-                .setContentText("Chrono en cours" + sem)
+                .setContentText(stealth ? "~/Documents" : "Chrono en cours" + sem)
                 .setUsesChronometer(true)
                 .setShowWhen(true)
                 .setWhen(t.running ? t.startWallMs : System.currentTimeMillis())
