@@ -47,7 +47,7 @@ public class TimerService extends Service {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_PAUSE.equals(action)) { t.stop(); finish(); return START_NOT_STICKY; }
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Chrono", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Chrono en cours", NotificationManager.IMPORTANCE_LOW));
         Notification n = build(t);
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(ID, n);
@@ -69,14 +69,22 @@ public class TimerService extends Service {
         PendingIntent pause = PendingIntent.getService(this, 1,
                 new Intent(this, TimerService.class).setAction(ACTION_PAUSE), fl);
         Notification.Action a = new Notification.Action.Builder(
-                Icon.createWithResource(this, android.R.drawable.ic_media_pause), "Pause", pause).build();
+                Icon.createWithResource(this, R.drawable.ic_pause), "Pause", pause).build();
+        String subj = t.subject == null ? "Chrono" : t.subject;
+        String part = t.part == null ? "" : " · " + t.part;
+        String sem = t.semester == null ? "" : " · " + t.semester;
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("Chrono en cours")
-                .setContentText(t.subject + " · " + t.part)
+                .setSmallIcon(R.drawable.ic_stat_timer)
+                .setColor(0xFF8B7CF6)
+                .setContentTitle(subj + part)
+                .setContentText("Chrono en cours" + sem)
                 .setUsesChronometer(true)
+                .setShowWhen(true)
                 .setWhen(t.running ? t.startWallMs : System.currentTimeMillis())
                 .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentIntent(open)
                 .addAction(a)
                 .build();

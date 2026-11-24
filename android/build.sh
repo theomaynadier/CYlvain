@@ -13,8 +13,8 @@ done
 dexjar="$bt/lib/d8.jar"; [ -f "$dexjar" ] || dexjar="$bt/lib/r8.jar"
 JAVA="$(command -v java)"
 
-rm -rf build/classes build/dex build/resources.zip build/*.apk
-mkdir -p build/classes build/dex
+rm -rf build/gen build/classes build/dex build/resources.zip build/*.apk
+mkdir -p build/classes build/dex build/gen
 
 # Clé HORS de build/ (jamais regénérée : une autre clé empêcherait les mises à jour sur le téléphone).
 keystore=signing/dev.keystore; keypass=signing/dev-password.txt
@@ -29,9 +29,9 @@ fi
 
 "$bt/aapt2" compile --dir res -o build/resources.zip
 "$bt/aapt2" link -o build/resources.apk -I "$platform" --manifest AndroidManifest.xml \
-  --auto-add-overlay build/resources.zip
+  --auto-add-overlay --java build/gen build/resources.zip
 
-find src -name '*.java' > build/sources.txt
+find src build/gen -name '*.java' > build/sources.txt
 "$JAVA" --module jdk.compiler/com.sun.tools.javac.Main --release 11 -encoding UTF-8 -nowarn \
   -classpath "$platform" -d build/classes @build/sources.txt
 (cd build/classes && rm -f ../classes.jar && zip -qr ../classes.jar .)
