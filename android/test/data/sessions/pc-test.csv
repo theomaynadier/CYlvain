@@ -1,0 +1,13 @@
+id,start_iso,end_iso,duration_sec,semester,top_category,subject,part,kind,note,device
+ee8b06a3a193,2026-11-23T09:00:00,2026-11-23T10:00:00,3600,S2,Info,SE,CM,work,,pc-test
+ab7cd0532a55,2026-11-24T09:00:00,2026-11-24T09:30:00,1800,S2,Info,Java,TD,work,"avec, virgule et ""guillemets""
+sur deux lignes",pc-test
+d1566d58e99d,2026-11-24T10:00:00,2026-11-24T10:20:00,1200,S2,Info,Java,TD,work,,pc-test
+c198241e5250,2026-11-24T11:00:00,2026-11-24T11:10:00,600,S2,Info,SE,CM,work,,pc-test
+77ff164d7535,2026-11-24T12:00:00,2026-11-24T12:00:00,-300,S2,Info,Java,TD,adjust,manual_subtract,pc-test
+5ce993b822b5,2026-11-24T13:00:00,2026-11-24T13:15:00,900,S2,Info,SE,CM,manual,manual_add,pc-test
+a272e745dbf5,2026-11-24T14:00:00,2026-11-24T14:05:00,300,S2,Info,SE,TD,work,,pc-test
+2fa5065f4d45,2026-11-16T09:00:00,2026-11-16T10:00:00,3600,S2,Info,SE,CM,work,,pc-test
+c91ba3b9d757,2026-11-24T18:14:07,2026-11-24T18:14:07,0,S2,Info,SE,CM,delete,c198241e5250,pc-test
+bbfd13fa6008,2026-11-24T18:14:07,2026-11-24T18:14:07,0,S2,Info,SE,TD,delete,a272e745dbf5,pc-test
+d43152fe3429,2026-11-24T18:14:07,2026-11-24T18:14:07,0,S2,Info,SE,TD,restore,a272e745dbf5,pc-test

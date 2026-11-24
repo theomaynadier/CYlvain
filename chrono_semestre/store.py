@@ -11,13 +11,14 @@ Config locale (non synchronisée) : ~/.config/chrono-semestre/config.json
 """
 from __future__ import annotations
 
+import copy
 import csv
 import json
 import os
 import socket
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 DATA_DIR = Path(os.environ.get("CHRONO_DATA_DIR", Path.home() / "ChronoSemestre"))
@@ -104,22 +105,165 @@ class Store:
     def subjects_path(self) -> Path:
         return self.data_dir / "subjects.json"
 
+    @property
+    def ops_dir(self) -> Path:
+        return self.data_dir / "subjects-ops"
+
+    @staticmethod
+    def _ignored(path: Path) -> bool:
+        n = path.name
+        return ".sync-conflict" in n or n.endswith(".tmp") or n.startswith(".")
+
     def load_subjects(self) -> dict:
+        """Arbre effectif = subjects.json (base, écrit une seule fois) + ops de tous les appareils."""
         if not self.subjects_path.exists():
             _atomic_write(self.subjects_path, json.dumps(DEFAULT_SUBJECTS, indent=2, ensure_ascii=False))
         try:
-            self.subjects = json.loads(self.subjects_path.read_text(encoding="utf-8"))
+            tree = json.loads(self.subjects_path.read_text(encoding="utf-8"))
+            if not isinstance(tree, dict):
+                raise ValueError
         except Exception:
-            self.subjects = DEFAULT_SUBJECTS
-        # migration : les anciens subjects.json n'ont que CM/TD -> on ajoute « Annale »
-        parts = self.subjects.setdefault("parts", list(DEFAULT_SUBJECTS["parts"]))
+            tree = copy.deepcopy(DEFAULT_SUBJECTS)
+        # migration en mémoire : les anciens subjects.json n'ont que CM/TD -> « Annale »
+        parts = tree.setdefault("parts", list(DEFAULT_SUBJECTS["parts"]))
         if "Annale" not in parts:
             parts.append("Annale")
+        tree.setdefault("semesters", [])
+        for op in self._read_ops():
             try:
-                _atomic_write(self.subjects_path, json.dumps(self.subjects, indent=2, ensure_ascii=False))
+                self._apply_op(tree, op)
             except Exception:
-                pass
-        return self.subjects
+                continue
+        self.subjects = tree
+        return tree
+
+    @staticmethod
+    def _op_key(op: dict):
+        ts = str(op.get("ts", ""))
+        try:
+            d = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=timezone.utc)
+            k = d.timestamp()
+        except Exception:
+            k = 0.0
+        return (k, str(op.get("device", "")))
+
+    def _read_ops(self) -> list[dict]:
+        ops: list[dict] = []
+        if self.ops_dir.is_dir():
+            for path in sorted(self.ops_dir.glob("*.jsonl")):
+                if self._ignored(path):
+                    continue
+                try:
+                    with open(path, encoding="utf-8", errors="replace") as f:
+                        for line in f:
+                            try:
+                                op = json.loads(line)
+                            except Exception:
+                                continue
+                            if isinstance(op, dict) and "op" in op:
+                                ops.append(op)
+                except OSError:
+                    continue
+        ops.sort(key=self._op_key)      # tri stable : l'ordre d'un fichier est conservé à égalité
+        return ops
+
+    @staticmethod
+    def _apply_op(tree: dict, op: dict) -> None:
+        """Application idempotente (ajouter un existant / retirer un absent = no-op)."""
+        kind = op["op"]
+        sems = tree["semesters"]
+        sem = next((x for x in sems if x.get("id") == op.get("semester")), None)
+        if kind == "add_semester":
+            if sem is None and op.get("semester"):
+                sems.append({"id": op["semester"], "label": op.get("label") or op["semester"],
+                             "categories": []})
+        elif kind == "add_category":
+            if sem is not None and not any(c["name"] == op["category"] for c in sem["categories"]):
+                sem["categories"].append({"name": op["category"], "subjects": []})
+        elif kind == "add_subject":
+            if sem is None:
+                return
+            cat = next((c for c in sem["categories"] if c["name"] == op["category"]), None)
+            if cat is None:
+                cat = {"name": op["category"], "subjects": []}
+                sem["categories"].append(cat)
+            if not any(op["subject"] in c["subjects"] for c in sem["categories"]):
+                cat["subjects"].append(op["subject"])
+        elif kind == "remove_subject":
+            if sem is not None:
+                for c in sem["categories"]:
+                    if op["subject"] in c["subjects"]:
+                        c["subjects"].remove(op["subject"])
+        elif kind == "set_parts":
+            if isinstance(op.get("parts"), list):
+                tree["parts"] = list(op["parts"])
+
+    def add_op(self, op: str, **fields) -> None:
+        """Ajoute une op dans subjects-ops/<device>.jsonl (append + fsync) puis recalcule l'arbre."""
+        rec = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "device": self.device, "op": op, **fields}
+        self.ops_dir.mkdir(parents=True, exist_ok=True)
+        with open(self.ops_dir / f"{self.device}.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        self.load_subjects()
+
+    def add_subject(self, semester: str, category: str, subject: str) -> None:
+        self.add_op("add_subject", semester=semester, category=category, subject=subject)
+
+    def remove_subject(self, semester: str, subject: str) -> None:
+        self.add_op("remove_subject", semester=semester, subject=subject)
+
+    def add_category(self, semester: str, category: str) -> None:
+        self.add_op("add_category", semester=semester, category=category)
+
+    def add_semester(self, semester: str, label: str | None = None) -> None:
+        self.add_op("add_semester", semester=semester, label=label or semester)
+
+    def set_parts(self, parts: list[str]) -> None:
+        self.add_op("set_parts", parts=list(parts))
+
+    # ---------- synchro : détection de changements, chronos des autres appareils ----------
+    def data_signature(self) -> tuple:
+        """(chemin, mtime, taille) des fichiers de données ; change quand un appareil écrit."""
+        sig = []
+        for d, pat in ((self.sessions_dir, "*.csv"), (self.ops_dir, "*.jsonl")):
+            try:
+                for p in d.glob(pat):
+                    if not self._ignored(p):
+                        st = p.stat()
+                        sig.append((p.name, st.st_mtime_ns, st.st_size))
+            except OSError:
+                continue
+        try:
+            st = self.subjects_path.stat()
+            sig.append((self.subjects_path.name, st.st_mtime_ns, st.st_size))
+        except OSError:
+            pass
+        return tuple(sorted(sig))
+
+    def other_running_states(self) -> list[dict]:
+        """state/*.json d'autres appareils en cours, checkpoint < 2 min. Ajoute la clé « device »."""
+        out = []
+        now = datetime.now()
+        for path in self.state_dir.glob("*.json"):
+            if self._ignored(path) or path.stem == self.device:
+                continue
+            try:
+                st = json.loads(path.read_text(encoding="utf-8"))
+                if not st.get("running"):
+                    continue
+                ck = datetime.fromisoformat(st["checkpoint_iso"])
+                if ck.tzinfo is not None:
+                    ck = ck.astimezone().replace(tzinfo=None)
+                if abs((now - ck).total_seconds()) < 120:
+                    out.append({**st, "device": path.stem})
+            except Exception:
+                continue
+        return out
 
     def semesters(self) -> list[dict]:
         return self.subjects.get("semesters", [])
@@ -174,31 +318,49 @@ class Store:
             os.fsync(f.fileno())
         return s
 
+    @staticmethod
+    def _dt(v: str) -> datetime:
+        d = datetime.fromisoformat(v.strip())
+        return d.astimezone().replace(tzinfo=None) if d.tzinfo else d
+
     def load_all(self) -> list[Session]:
-        """Fusionne les fichiers de tous les appareils (dédoublonné par id)."""
+        """Fusionne les fichiers de tous les appareils (dédoublonné par id), lecture tolérante."""
         seen: set[str] = set()
         out: list[Session] = []
         for path in sorted(self.sessions_dir.glob("*.csv")):
-            if ".sync-conflict" in path.name:
+            if self._ignored(path):
                 continue
             try:
-                with open(path, newline="", encoding="utf-8") as f:
-                    for row in csv.DictReader(f):
+                with open(path, newline="", encoding="utf-8", errors="replace") as f:
+                    rd = csv.reader(f)
+                    header = next(rd, None)
+                    if not header or "id" not in header:
+                        continue
+                    n = len(header)
+                    while True:
                         try:
+                            r = next(rd)
+                        except StopIteration:
+                            break
+                        except csv.Error:
+                            continue
+                        if len(r) != n:
+                            continue
+                        try:
+                            row = dict(zip(header, r))
                             sid = row["id"]
-                            if sid in seen:
+                            if not sid or sid in seen:
                                 continue
-                            seen.add(sid)
-                            out.append(Session(
-                                sid,
-                                datetime.fromisoformat(row["start_iso"]),
-                                datetime.fromisoformat(row["end_iso"]),
+                            s = Session(
+                                sid, self._dt(row["start_iso"]), self._dt(row["end_iso"]),
                                 int(float(row["duration_sec"])),
                                 row.get("semester", ""), row.get("top_category", ""),
                                 row["subject"], row["part"], row.get("kind", "work"),
-                                row.get("note", ""), row.get("device", path.stem)))
+                                row.get("note", ""), row.get("device") or path.stem)
                         except Exception:
                             continue
+                        seen.add(sid)
+                        out.append(s)
             except OSError:
                 continue
         # Suppressions : lignes kind="delete"/"restore" dont note = id visé.

@@ -1,0 +1,6 @@
+id,start_iso,end_iso,duration_sec,semester,top_category,subject,part,kind,note,device
+dup000000001,2026-11-24T16:00:00,2026-11-24T16:30:00,1800,S2,Info,AOO,CM,work,,phone-abcd1234
+this,is,garbage
+bad0000000001,pasunedate,2026-11-24T16:30:00,10,S2,Info,AOO,CM,work,,phone-abcd1234
+dup000000001,2026-11-24T16:00:00,2026-11-24T16:30:00,1800,S2,Info,AOO,CM,work,,phone-abcd1234
+trunc0000001,2026-11-24T17:00:00,2026-11-24T17:10:00,600,S2,Info,AOO,CM,work,"note non refer

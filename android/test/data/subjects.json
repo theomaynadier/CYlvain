@@ -1,0 +1,77 @@
+{
+  "parts": [
+    "CM",
+    "TD",
+    "Annale"
+  ],
+  "semesters": [
+    {
+      "id": "S1",
+      "label": "S1",
+      "categories": [
+        {
+          "name": "Info",
+          "subjects": [
+            "ProgC",
+            "Python",
+            "Archi",
+            "BDD",
+            "Unix",
+            "Algo"
+          ]
+        },
+        {
+          "name": "Math",
+          "subjects": [
+            "Proba",
+            "Math",
+            "DataExplo",
+            "OptiLin"
+          ]
+        },
+        {
+          "name": "Autres",
+          "subjects": [
+            "Com",
+            "Ethique",
+            "Anglais",
+            "Gestion"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "label": "S2",
+      "categories": [
+        {
+          "name": "Info",
+          "subjects": [
+            "SE",
+            "AOO",
+            "Prolog",
+            "Java",
+            "ArchiReseaux",
+            "DevWeb"
+          ]
+        },
+        {
+          "name": "Math",
+          "subjects": [
+            "ThéorieLang",
+            "DataMining",
+            "Algo avancé"
+          ]
+        },
+        {
+          "name": "Autres",
+          "subjects": [
+            "GestionS2",
+            "AnglaisS2",
+            "EthiqueS2"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -119,7 +119,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.subj_lbl = Gtk.Label(css_classes=["subject-title"])
         self.time_lbl = Gtk.Label(label="00:00:00", css_classes=["big-time"])
         self.state_lbl = Gtk.Label(css_classes=["status-dot"])
-        for w in (self.cat_lbl, self.subj_lbl, self.time_lbl, self.state_lbl):
+        self.other_lbl = Gtk.Label(css_classes=["dim-label", "caption"], visible=False)
+        for w in (self.cat_lbl, self.subj_lbl, self.time_lbl, self.state_lbl, self.other_lbl):
             box.append(w)
 
         btns = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=6)
@@ -199,6 +200,10 @@ class MainWindow(Adw.ApplicationWindow):
 
     def update(self):
         t = self.t
+        others = self.app.other_running
+        self.other_lbl.set_visible(bool(others))
+        if others:
+            self.other_lbl.set_text("Chrono en cours sur " + ", ".join(o["device"] for o in others))
         for (subj, part), b in self.chips.items():
             sec = t.today(subj, part)
             b.set_label(f"{part}  {HIDDEN[:5] if self.hidden else fmt(sec)[:5]}")
@@ -375,10 +380,26 @@ class ChronoApp(Adw.Application):
             self.add_action(a)
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("app.reload", ["<Control>r"])
+        self.other_running = []
+        self._sig = self.store.data_signature()
+        self._sync_n = 0
         GLib.timeout_add(250, self._tick)
 
     def _tick(self):
         self.tracker.tick()
+        self._sync_n += 1
+        if self._sync_n % 12 == 0:      # ~3 s : fichiers modifiés par un autre appareil ?
+            self.other_running = self.store.other_running_states()
+            sig = self.store.data_signature()
+            if sig != self._sig:
+                self._sig = sig
+                old = self.store.subjects
+                self.store.load_subjects()
+                self.tracker.reload()
+                if self.main:
+                    if self.store.subjects != old:
+                        self.main.rebuild()
+                    self.main._on_page()
         if self.main and self.main.get_visible():
             self.main.update()
         return True
@@ -431,6 +452,7 @@ class ChronoApp(Adw.Application):
         self.stealth.present()
 
     def reload(self):
+        self._sig = self.store.data_signature()
         self.store.load_subjects()
         self.tracker.reload()
         if self.main:

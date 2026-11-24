@@ -1,0 +1,3 @@
+{"ts":"2026-11-24T11:00:00+00:00","device":"pc-test","op":"add_semester","semester":"S3","label":"S3 test"}
+{"ts":"2026-11-24T11:00:01+00:00","device":"pc-test","op":"add_subject","semester":"S3","category":"Info","subject":"Go"}
+{"ts":"2026-11-24T11:00:02+00:00","device":"pc-test","op":"add_subject","semester":"S2","category":"Info","subject":"Rust"}
