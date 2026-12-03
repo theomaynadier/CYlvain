@@ -100,7 +100,7 @@ def _login(user: str, password: str):
                 elif f[0] in ("password", "j_password"):
                     f[1] = password
         action = urllib.parse.urljoin(url, form["action"]) if form["action"] else url
-        data = urllib.parse.urlencode(fields)
+        data = urllib.parse.urlencode([tuple(f) for f in fields])   # urlencode refuse les listes de listes
         if form["get"]:
             resp = op.open(action + ("&" if "?" in action else "?") + data, timeout=25)
         else:
