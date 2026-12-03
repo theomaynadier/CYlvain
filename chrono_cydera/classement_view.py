@@ -44,7 +44,6 @@ class ClassementView(Gtk.Box):
         self.period = "week"
         self.anchor = date.today()
         self.hidden = False
-        self.email = ""
         self._last_push = 0.0
         self._pushed_sig = None
         self._pushing = False
@@ -61,22 +60,23 @@ class ClassementView(Gtk.Box):
     # ---------- inscription ----------
     def _build_login(self) -> Gtk.Widget:
         page = Adw.StatusPage(title="Classement Cydera", icon_name="starred-symbolic",
-                              description="Tes amis sur Cydera verront ton temps de révision. "
-                                          "Entre ton adresse CY : un code de vérification y sera envoyé.")
+                              description="Tes amis sur Cydera verront ton temps de révision. Connecte-toi avec "
+                                          "ton identifiant ENT, comme dans Cydera : le mot de passe sert juste à "
+                                          "prouver que la boîte CY est à toi, il n'est pas gardé.")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER,
                       width_request=360)
         grp = Adw.PreferencesGroup()
-        self.email_row = Adw.EntryRow(title="Adresse (prenom.nom@etu.cyu.fr)")
-        self.email_row.connect("entry-activated", lambda *_: self._ask_code())
+        self.user_row = Adw.EntryRow(title="Identifiant ENT")
+        self.pass_row = Adw.PasswordEntryRow(title="Mot de passe ENT")
+        self.pass_row.connect("entry-activated", lambda *_: self._login())
         self.code_row = Adw.EntryRow(title="Code reçu par mail", visible=False)
         self.code_row.connect("entry-activated", lambda *_: self._verify())
-        grp.add(self.email_row)
-        grp.add(self.code_row)
+        for r in (self.user_row, self.pass_row, self.code_row):
+            grp.add(r)
         box.append(grp)
-        self.login_btn = Gtk.Button(label="Recevoir le code", css_classes=["suggested-action", "pill"],
+        self.login_btn = Gtk.Button(label="Se connecter", css_classes=["suggested-action", "pill"],
                                     halign=Gtk.Align.CENTER)
-        self.login_btn.connect("clicked", lambda *_: self._verify() if self.code_row.get_visible()
-                               else self._ask_code())
+        self.login_btn.connect("clicked", lambda *_: self._verify() if self.code_row.get_visible() else self._login())
         box.append(self.login_btn)
         self.login_err = Gtk.Label(css_classes=["error", "caption"], wrap=True, visible=False)
         box.append(self.login_err)
@@ -87,39 +87,45 @@ class ClassementView(Gtk.Box):
         self.login_err.set_visible(bool(msg))
         self.login_err.set_text(msg or "")
         self.login_btn.set_sensitive(True)
+        self.login_btn.set_label("Valider le code" if self.code_row.get_visible() else "Se connecter")
 
-    def _ask_code(self):
-        self.email = self.email_row.get_text().strip().lower()
-        if not self.email:
+    def _login(self):
+        user, pwd = self.user_row.get_text().strip(), self.pass_row.get_text()
+        if not (user and pwd):
+            return
+        self.pass_row.set_text("")            # le mot de passe ne reste pas dans l'interface
+        self.login_btn.set_sensitive(False)
+        self.login_btn.set_label("Connexion à la messagerie…")
+        url = cl.server_url(self.store)
+        _bg(lambda: cl.inscrire(url, user, pwd), self._after_login)
+
+    def _after_login(self, r, err):
+        if err:
+            return self._login_error(err)
+        if r.get("token"):
+            return self._logged_in(r)
+        self._pending = r                     # serveur avec code mail : on garde identité et preuve
+        self.code_row.set_visible(True)
+        self.code_row.grab_focus()
+        self._login_error(None)
+
+    def _verify(self):
+        code, p = self.code_row.get_text().strip(), getattr(self, "_pending", None)
+        if not (code and p):
             return
         self.login_btn.set_sensitive(False)
         url = cl.server_url(self.store)
-        _bg(lambda: cl.start(url, self.email), self._after_start)
-
-    def _after_start(self, r, err):
-        if err:
-            return self._login_error(err)
-        self._login_error(None)
-        if r.get("token"):                  # serveur sans envoi de mail : compte direct
-            return self._logged_in(r)
-        self.code_row.set_visible(True)
-        self.code_row.grab_focus()
-        self.login_btn.set_label("Valider le code")
-
-    def _verify(self):
-        code = self.code_row.get_text().strip()
-        if not code:
-            return
-        self.login_btn.set_sensitive(False)
-        url, email = cl.server_url(self.store), self.email
-        _bg(lambda: cl.verify(url, email, code), lambda r, e: self._login_error(e) if e else self._logged_in(r))
+        _bg(lambda: {**p, **cl.verify(url, p["email"], code, p["prenom"], p["nom"], p["proof"])},
+            lambda r, e: self._login_error(e) if e else self._logged_in(r))
 
     def _logged_in(self, r):
-        self.compte = {"email": self.email, "id": r["id"], "token": r["token"], "verified": bool(r.get("verified"))}
+        self.compte = {k: r[k] for k in ("email", "prenom", "nom", "id", "token") if k in r}
+        self.compte["verified"] = bool(r.get("verified"))
         cl.save_compte(self.compte)
+        self._pending = None
         self.code_row.set_text("")
         self.code_row.set_visible(False)
-        self.login_btn.set_label("Recevoir le code")
+        self._login_error(None)
         self._fill_settings()
         self._show()
         self.push(force=True)
@@ -280,7 +286,7 @@ class ClassementView(Gtk.Box):
     def maybe_push(self):
         """Appelé régulièrement par l'app : envoie si les données ont changé, ou toutes les 15 min."""
         if not self.compte and (c := cl.load_compte()):     # inscrit par tools/classement_login.py
-            self.email, self.compte = c.get("email", ""), c
+            self.compte = c
             self._fill_settings()
             self._show()
         if not self.compte or self._pushing:
@@ -295,7 +301,7 @@ class ClassementView(Gtk.Box):
             return
         self._pushing = True
         p = cl.privacy(self.store)
-        prenom, nom = cl.nom_depuis_adresse(self.compte.get("email", "")) or ("", "")
+        prenom, nom = cl.noms(self.compte)
         body = cl.push_body(cl.nom_affiche(prenom, nom, p), p, cl.build(self._sessions(), date.today(), p))
         url, token, sig = cl.server_url(self.store), self.compte["token"], self.store.data_signature()
 

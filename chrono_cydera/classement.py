@@ -200,15 +200,39 @@ def _req(url: str, method: str, path: str, body: dict | None = None, token: str 
         raise Erreur("réponse illisible") from None
 
 
-def start(url: str, email: str) -> dict:
-    """Demande un code par mail. Réponse {verification: true} ou, serveur sans mail, {token, id}."""
-    prenom, nom = nom_depuis_adresse(email) or ("", "")
-    return _req(url, "POST", "/auth/start", {"email": email, "prenom": prenom, "nom": nom})
+def start(url: str, email: str, prenom: str = "", nom: str = "", proof: str = "") -> dict:
+    """Réponse {token, id} directe (serveur sans mail : la preuve d'accès à la boîte suffit, et elle rend
+    le compte existant) ou {verification: true} (code envoyé par mail, à passer à verify)."""
+    if not (prenom and nom):
+        prenom, nom = nom_depuis_adresse(email) or ("", "")
+    return _req(url, "POST", "/auth/start", {"email": email, "prenom": prenom, "nom": nom, "proof": proof})
 
 
-def verify(url: str, email: str, code: str) -> dict:
-    prenom, nom = nom_depuis_adresse(email) or ("", "")
-    return _req(url, "POST", "/auth/verify", {"email": email, "code": code, "prenom": prenom, "nom": nom})
+def verify(url: str, email: str, code: str, prenom: str = "", nom: str = "", proof: str = "") -> dict:
+    if not (prenom and nom):
+        prenom, nom = nom_depuis_adresse(email) or ("", "")
+    return _req(url, "POST", "/auth/verify", {"email": email, "code": code, "prenom": prenom, "nom": nom, "proof": proof})
+
+
+def inscrire(url: str, user: str, password: str) -> dict:
+    """Comme `inscrire_auto` de Cydera : identité lue dans la messagerie, preuve, compte (nouveau ou repris).
+    Renvoie le compte à enregistrer, ou {verification: true, ...} si le serveur exige un code mail."""
+    from . import messagerie
+    me = messagerie.identite(user, password)
+    email = me["email"] or f"{user.split('@')[0]}@etu.cyu.fr"
+    proof = messagerie.preuve(me["id"])
+    r = start(url, email, me["prenom"], me["nom"], proof)
+    base = {"email": email, "prenom": me["prenom"], "nom": me["nom"], "proof": proof}
+    if r.get("token"):
+        return {**base, "id": r["id"], "token": r["token"], "verified": bool(r.get("verified"))}
+    return {**base, "verification": True}
+
+
+def noms(compte: dict) -> tuple[str, str]:
+    """Prénom et nom du compte : ceux de la messagerie, sinon déduits de l'adresse."""
+    if compte.get("prenom") and compte.get("nom"):
+        return compte["prenom"], compte["nom"]
+    return nom_depuis_adresse(compte.get("email", "")) or ("", "")
 
 
 def push(url: str, token: str, body: dict) -> None:
