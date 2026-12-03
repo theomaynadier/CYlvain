@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.content.Context;
 import android.text.Editable;
@@ -12,8 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import fr.cytech.chronosemestre.data.Session;
-import fr.cytech.chronosemestre.data.Tree;
+import fr.cytech.chronocydera.data.Session;
+import fr.cytech.chronocydera.data.Tree;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import static fr.cytech.chronosemestre.Adw.*;
+import static fr.cytech.chronocydera.Adw.*;
 
 /** Onglet Journal (journal.py) : toutes les sessions, groupées par jour, filtres, suppression avec « Annuler ». */
 final class JournalPage extends LinearLayout {

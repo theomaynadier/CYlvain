@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.content.Context;
 import android.graphics.Canvas;

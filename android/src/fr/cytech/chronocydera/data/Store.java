@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre.data;
+package fr.cytech.chronocydera.data;
 
 import java.io.File;
 import java.io.FileOutputStream;

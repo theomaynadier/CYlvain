@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre.data;
+package fr.cytech.chronocydera.data;
 
 import java.io.IOException;
 import java.time.Duration;

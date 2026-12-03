@@ -1,14 +1,14 @@
-"""Génère data/ avec le vrai chrono_semestre.store (format Python). Usage : python3 gen_fixtures.py"""
+"""Génère data/ avec le vrai chrono_cydera.store (format Python). Usage : python3 gen_fixtures.py"""
 import os, sys, tempfile, shutil, json
 from datetime import datetime
 home = tempfile.mkdtemp()
 os.environ["HOME"] = home
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "data")
-os.environ["CHRONO_DATA_DIR"] = out
+os.environ["CHRONO_CYDERA_DATA_DIR"] = out
 shutil.rmtree(out, ignore_errors=True)
 sys.path.insert(0, os.path.join(here, "..", ".."))
-from chrono_semestre import store as st
+from chrono_cydera import store as st
 st.DATA_DIR = st.Path(out)
 S = st.Store(st.Path(out))
 S.device = "pc-test"

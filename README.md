@@ -1,11 +1,35 @@
-# Chrono Semestre
+# Chrono Cydera
 
-Tracker de temps de travail par matière, en app GNOME native (GTK4 + libadwaita, Python système).
-Successeur de `~/Documents/chrono_semestres.py` et du site Flask `app_semestres.py`. Les anciens fichiers restent intacts.
+Copie de **Chrono Semestre** (même architecture, mêmes onglets, même widget) avec en plus un onglet
+**Classement** : tes temps sont envoyés au serveur de classement de **Cydera**, donc les autres élèves te voient
+dans leur appli Cydera comme n'importe quel utilisateur de Cydera.
+
+## Cohabitation avec Chrono Semestre
+Les deux apps peuvent être installées et lancées en même temps : rien n'est partagé.
+
+| | Chrono Semestre | Chrono Cydera |
+|---|---|---|
+| Données | `~/ChronoSemestre` | `~/ChronoCydera` |
+| Config | `~/.config/chrono-semestre/` | `~/.config/chrono-cydera/` |
+| Instance unique (app id) | `io.github.chronosemestre.ChronoSemestre` | `io.github.chronocydera.ChronoCydera` |
+| Widget GNOME | `chrono-semestre@cytech.local` | `chrono-cydera@cytech.local` |
+| Android | `fr.cytech.chronosemestre` | `fr.cytech.chronocydera` |
+
+Au **premier lancement**, si `~/ChronoCydera` n'existe pas, l'historique de `~/ChronoSemestre` (matières, sessions,
+config) est copié une seule fois. Ensuite, les deux dossiers vivent séparément. Pour refaire l'import, supprime
+`~/ChronoCydera` (avec l'app fermée).
+
+## Classement (onglet Classement)
+- Inscription : ton adresse `prenom.nom@etu.cyu.fr`, puis le code reçu par mail (envoyé par le serveur de Cydera).
+- Envoi automatique : environ 1 min après chaque changement, et toutes les 15 min (le chrono en cours compte aussi).
+- Réglages « Ce que voient les autres » : mêmes options que dans Cydera, et tout ce qui est désactivé n'est jamais envoyé.
+- Le serveur garde une seule version de tes jours par compte : n'utilise pas en même temps le vrai Cydera avec la
+  même adresse, sinon les deux apps s'écrasent l'une l'autre.
+- Serveur : celui de Cydera par défaut. Pour en changer, ajoute `"classement": {"url": "…"}` dans `~/.config/chrono-cydera/config.json`.
 
 ## Lancer
-- Menu des applications : **Chrono Semestre** (clic droit : *Mode discret*, *Start / pause*)
-- Terminal : `chrono-semestre [--stealth | --normal | --toggle | --hide | --quit]`
+- Menu des applications : **Chrono Cydera** (clic droit : *Mode discret*, *Start / pause*)
+- Terminal : `chrono-cydera [--stealth | --normal | --toggle | --hide | --quit]`
   (une seule instance tourne, les commandes lui sont envoyées)
 - Raccourcis globaux GNOME (Paramètres > Clavier > Raccourcis personnalisés) :
   - Super+Alt+Entrée : start/pause
@@ -25,14 +49,14 @@ Successeur de `~/Documents/chrono_semestres.py` et du site Flask `app_semestres.
 - Fermer la fenêtre pendant un chrono : il continue en arrière-plan (`--normal`/`--stealth` pour la ramener).
 
 ## Widget barre du haut (extension GNOME)
-`gnome-extension/chrono-semestre@cytech.local`, lié dans `~/.local/share/gnome-shell/extensions/`.
+`gnome-extension/chrono-cydera@cytech.local`, lié dans `~/.local/share/gnome-shell/extensions/`.
 Il faut se déconnecter puis se reconnecter une fois pour qu'il apparaisse (Wayland).
 - Barre : icône ▶/⏸ et matière en cours. Le temps est optionnel, et tout peut être masqué pour rester discret.
 - Clic : gros bouton play/pause en haut, puis la matière, le temps du jour et le total du jour, puis le changement de matière par catégorie, l'ouverture de l'app et le mode discret.
 - Clic molette sur l'icône : start/pause direct.
-- Commande associée : `chrono-semestre --select <matière> <CM|TD|Annale> [--start]`
+- Commande associée : `chrono-cydera --select <matière> <CM|TD|Annale> [--start]`
 
-## Données : `~/ChronoSemestre` (dossier à partager avec Syncthing)
+## Données : `~/ChronoCydera` (dossier à partager avec Syncthing)
 - `subjects.json` : semestres > catégories > matières, modifiable via le menu ☰ puis *Recharger* (Ctrl+R)
 - `sessions/<appareil>.csv` : chaque appareil n'écrit que son fichier, et l'app fusionne tous les fichiers
 - `sessions/legacy-pc.csv` : copie importée de l'ancien CSV (`tools/import_legacy.py`, ré-exécutable)

@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Chrono Cydera
+Comment=Tracker de temps de travail par matière
+Exec=/home/cytech/Code/chrono-cydera/chrono-cydera
+Icon=alarm
+Terminal=false
+Type=Application
+Categories=Utility;Education;
+StartupWMClass=io.github.chronocydera.ChronoCydera
+Actions=stealth;toggle;
+
+[Desktop Action stealth]
+Name=Mode discret
+Exec=/home/cytech/Code/chrono-cydera/chrono-cydera --stealth
+
+[Desktop Action toggle]
+Name=Start / pause
+Exec=/home/cytech/Code/chrono-cydera/chrono-cydera --toggle

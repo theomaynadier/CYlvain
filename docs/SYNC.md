@@ -1,7 +1,7 @@
 # Synchro PC ⇄ téléphone
 
-Transport : **Syncthing** (PC) / **Syncthing-Fork** (Android) sur le dossier `ChronoSemestre`
-(PC : `~/ChronoSemestre`, téléphone : `/storage/emulated/0/ChronoSemestre`). Aucun serveur.
+Transport : **Syncthing** (PC) / **Syncthing-Fork** (Android) sur le dossier `ChronoCydera`
+(PC : `~/ChronoCydera`, téléphone : `/storage/emulated/0/ChronoCydera`). Aucun serveur.
 
 ## Règle d'or : un fichier = un seul écrivain
 Chaque appareil n'écrit **que** les fichiers suffixés par son nom d'appareil (`device`).

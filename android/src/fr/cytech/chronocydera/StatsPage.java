@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.content.Context;
 import android.text.SpannableStringBuilder;
@@ -10,9 +10,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import fr.cytech.chronosemestre.data.Session;
-import fr.cytech.chronosemestre.data.Stats;
-import fr.cytech.chronosemestre.data.Tree;
+import fr.cytech.chronocydera.data.Session;
+import fr.cytech.chronocydera.data.Stats;
+import fr.cytech.chronocydera.data.Tree;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,10 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import static fr.cytech.chronosemestre.Adw.*;
-import static fr.cytech.chronosemestre.Charts.DAYS;
-import static fr.cytech.chronosemestre.Charts.MONTHS;
-import static fr.cytech.chronosemestre.Charts.fmt;
+import static fr.cytech.chronocydera.Adw.*;
+import static fr.cytech.chronocydera.Charts.DAYS;
+import static fr.cytech.chronocydera.Charts.MONTHS;
+import static fr.cytech.chronocydera.Charts.fmt;
 
 /** Onglet « Stats » (stats.py) : mêmes filtres, KPI, graphiques et textes. */
 final class StatsPage extends FrameLayout {

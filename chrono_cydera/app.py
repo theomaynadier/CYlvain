@@ -1,13 +1,13 @@
-"""Chrono Semestre — application GNOME (GTK4 + libadwaita).
+"""Chrono Cydera — application GNOME (GTK4 + libadwaita).
 
 Commandes (aussi utilisables depuis des raccourcis clavier GNOME, l'instance en
 cours reçoit l'ordre) :
-  chrono-semestre            ouvre / ramène la dernière fenêtre
-  chrono-semestre --toggle   start / pause
-  chrono-semestre --stealth  mode discret (faux terminal)
-  chrono-semestre --normal   interface normale
-  chrono-semestre --hide     cache tout, le chrono continue
-  chrono-semestre --quit     sauvegarde et quitte
+  chrono-cydera            ouvre / ramène la dernière fenêtre
+  chrono-cydera --toggle   start / pause
+  chrono-cydera --stealth  mode discret (faux terminal)
+  chrono-cydera --normal   interface normale
+  chrono-cydera --hide     cache tout, le chrono continue
+  chrono-cydera --quit     sauvegarde et quitte
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .engine import Tracker, fmt, fmt_short  # noqa: E402
 from .stealth import StealthWindow  # noqa: E402
 from .store import Store  # noqa: E402
 
-APP_ID = os.environ.get("CHRONO_APP_ID", "io.github.chronosemestre.ChronoSemestre")
+APP_ID = os.environ.get("CHRONO_CYDERA_APP_ID", "io.github.chronocydera.ChronoCydera")
 
 CSS = b"""
 .big-time { font-size: 64pt; font-weight: 300; font-feature-settings: "tnum"; }
@@ -41,7 +41,7 @@ HIDDEN = "••:••:••"
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app: "ChronoApp"):
-        super().__init__(application=app, title="Chrono Semestre")
+        super().__init__(application=app, title="Chrono Cydera")
         self.app = app
         self.t: Tracker = app.tracker
         self.hidden = False
@@ -96,6 +96,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.journal = JournalView(app.store, on_change=self._after_delete,
                                    toast=lambda t: self.toasts.add_toast(t))
         self.stack.add_titled_with_icon(self.journal, "journal", "Journal", "view-list-symbolic")
+        self.classement = app.classement
+        self.classement.toast = lambda t: self.toasts.add_toast(t)
+        self.stack.add_titled_with_icon(self.classement, "classement", "Classement", "starred-symbolic")
         self.stack.connect("notify::visible-child-name", self._on_page)
 
         self.toasts = Adw.ToastOverlay(child=self.stack)
@@ -257,6 +260,8 @@ class MainWindow(Adw.ApplicationWindow):
             self.stats.refresh()
         elif page == "journal":
             self.journal.refresh()
+        elif page == "classement":
+            self.classement.refresh()
 
     def _after_delete(self):
         self.t.reload()          # recalcule les totaux du jour sans la session supprimée
@@ -268,6 +273,7 @@ class MainWindow(Adw.ApplicationWindow):
         if self.stats:
             self.stats.set_hidden(self.hidden)
         self.journal.set_hidden(self.hidden)
+        self.classement.set_hidden(self.hidden)
         self.update()
 
     # ---------- dialogues ----------
@@ -364,6 +370,8 @@ class ChronoApp(Adw.Application):
         self.hold()                     # reste vivant même fenêtres cachées
         self.store = Store()
         self.tracker = Tracker(self.store)
+        from .classement_view import ClassementView
+        self.classement = ClassementView(self.store, self.tracker)
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov,
@@ -400,6 +408,7 @@ class ChronoApp(Adw.Application):
                     if self.store.subjects != old:
                         self.main.rebuild()
                     self.main._on_page()
+            self.classement.maybe_push()
         if self.main and self.main.get_visible():
             self.main.update()
         return True
@@ -473,7 +482,7 @@ class ChronoApp(Adw.Application):
             "Ctrl+R : recharger les données\n\n"
             "Fermer la fenêtre pendant un chrono le laisse tourner en arrière-plan.\n\n"
             "Commandes (pour les raccourcis globaux GNOME) :\n"
-            "chrono-semestre --toggle | --stealth | --normal | --hide | --quit"))
+            "chrono-cydera --toggle | --stealth | --normal | --hide | --quit"))
         dlg.add_response("ok", "OK")
         dlg.present(self.get_active_window())
 

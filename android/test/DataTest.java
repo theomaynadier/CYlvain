@@ -1,4 +1,4 @@
-import fr.cytech.chronosemestre.data.*;
+import fr.cytech.chronocydera.data.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.time.LocalDate;

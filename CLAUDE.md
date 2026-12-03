@@ -1,4 +1,16 @@
-# Chrono Semestre : guide pour Claude (et pour Lucas)
+# Chrono Cydera : guide pour Claude
+
+**Copie de Chrono Semestre** (`~/Code/chrono-semestre`, branche `master`) + classement Cydera. Les deux apps sont installées
+côte à côte : ne jamais réutiliser un identifiant de Chrono Semestre (dossier de données, config, app id, UUID du widget,
+package Android). Voir le tableau du README.
+- `chrono_cydera/classement.py` : portage Python de `cydera-core/src/leaderboard.rs` (charge utile) et `classement.rs`
+  (client HTTP, API du Worker `~/Code/cydera/server`). `classement_view.py` : onglet, inscription par code, envoi auto.
+- Test sans le vrai serveur : `node --experimental-strip-types test/dev-server.ts 8799` dans `~/Code/cydera/server`
+  (`GET /__last_code` donne le code), et `"classement": {"url": "http://127.0.0.1:8799"}` dans la config.
+- `store.import_chrono_semestre()` : copie unique de `~/ChronoSemestre` au premier lancement.
+
+Ce qui suit est le guide d'origine de Chrono Semestre (noms déjà adaptés).
+
 
 Projet commun entre Théo et Lucas. Ce dépôt est la **référence fonctionnelle** : Lucas va réécrire l'app en **Rust**.
 L'objectif de la réécriture est de faire la même chose, en restant **compatible au fichier près** avec les données
@@ -8,7 +20,7 @@ existantes : la version Python, l'APK Android et la version Rust doivent pouvoir
 Chrono de travail par matière pour un semestre universitaire. Hiérarchie : semestre > catégorie > matière > partie (CM / TD / Annale).
 - Start/pause sur une matière+partie, boutons −/+ pour enlever/ajouter des minutes (aussi ajouter du travail non traqué hier/avant-hier).
 - Totaux : matière, catégorie, jour, semaine. Possibilité de masquer les temps.
-- Onglet **Stats** : barres verticales/horizontales, heatmap, navigation semaine/mois (`chrono_semestre/stats.py`).
+- Onglet **Stats** : barres verticales/horizontales, heatmap, navigation semaine/mois (`chrono_cydera/stats.py`).
 - Onglet **Journal** : sessions jour par jour, suppression avec « Annuler » (`journal.py`).
 - **Mode discret** : fausse fenêtre de terminal, pilotée au clavier (`stealth.py`). Les touches sont listées dans README.md.
 - Reprise après crash : l'état est sauvegardé toutes les 10 s, et le temps est récupéré jusqu'au dernier checkpoint.
@@ -19,17 +31,17 @@ Chrono de travail par matière pour un semestre universitaire. Hiérarchie : sem
 ## Carte du code
 | Chemin | Rôle |
 |---|---|
-| `chrono_semestre/store.py` | **Données** : format des fichiers, lecture robuste, ops de matières, config. À lire en premier. |
-| `chrono_semestre/engine.py` | Moteur du chrono (`Tracker`) : start/pause, checkpoint, recover, rollover de minuit, −/+ minutes |
-| `chrono_semestre/app.py` | UI GTK4/libadwaita principale, CLI, instance unique |
-| `chrono_semestre/stats.py`, `journal.py`, `stealth.py` | Onglets Stats, Journal, mode discret |
+| `chrono_cydera/store.py` | **Données** : format des fichiers, lecture robuste, ops de matières, config. À lire en premier. |
+| `chrono_cydera/engine.py` | Moteur du chrono (`Tracker`) : start/pause, checkpoint, recover, rollover de minuit, −/+ minutes |
+| `chrono_cydera/app.py` | UI GTK4/libadwaita principale, CLI, instance unique |
+| `chrono_cydera/stats.py`, `journal.py`, `stealth.py` | Onglets Stats, Journal, mode discret |
 | `tools/import_legacy.py` | Import de l'ancien CSV de Théo (historique, pas nécessaire pour Rust) |
 | `docs/SYNC.md` | **Spec de synchro : à respecter impérativement** |
 | `android/` | App Android : Java pur, sans Gradle ni AndroidX. `android/build.sh` utilise aapt2, javac, d8 et apksigner. |
 | `android/src/.../data/` | Couche données Android, portage 1:1 de `store.py` et `engine.py`. Bon modèle pour Rust. |
 | `android/test/` | Tests JVM de la couche données sur des fixtures générées par le vrai `store.py` (`gen_fixtures.py`). `run.sh` les lance. |
 
-## Format des données (dossier `~/ChronoSemestre`, synchronisé par Syncthing)
+## Format des données (dossier `~/ChronoCydera`, synchronisé par Syncthing)
 Règle d'or : **un fichier = un seul appareil qui écrit dedans**. C'est pour ça que Syncthing ne peut jamais créer de conflit.
 - `subjects.json` : arbre de base. Il n'est écrit que s'il n'existe pas encore, puis il est lu seulement.
 - `subjects-ops/<device>.jsonl` : modifications de l'arbre (add/remove subject, add category/semester, set_parts).
@@ -41,13 +53,13 @@ Règle d'or : **un fichier = un seul appareil qui écrit dedans**. C'est pour ç
   et un checkpoint de moins de 2 min, l'app affiche « Chrono en cours sur <device> ».
 - Les lecteurs doivent ignorer les lignes malformées ou tronquées et les fichiers `*.sync-conflict-*`, `*.tmp` et cachés, et dédupliquer par `id`.
 - Nom d'appareil : PC = `pc-<hostname>`, téléphone = `phone-<8 premiers caractères d'ANDROID_ID>`.
-- Config locale non synchronisée : `~/.config/chrono-semestre/config.json` (nom d'appareil, semestre courant).
-- Variable `CHRONO_DATA_DIR` : change le dossier de données. Utile pour tester sans toucher aux vraies données.
+- Config locale non synchronisée : `~/.config/chrono-cydera/config.json` (nom d'appareil, semestre courant).
+- Variable `CHRONO_CYDERA_DATA_DIR` : change le dossier de données. Utile pour tester sans toucher aux vraies données.
 
 ## Lancer, construire et tester
-- PC : `./chrono-semestre`, ou `/usr/bin/python3 -m chrono_semestre.app` (il faut `python3-gi`, `gir1.2-gtk-4.0` et `gir1.2-adw-1`).
-- Données de test : `CHRONO_DATA_DIR=android/test/data ./chrono-semestre`.
-- Android : `android/build.sh` produit `android/build/chrono-semestre.apk`. Il faut le SDK dans `~/Android/Sdk` (build-tools 35.0.0, platform android-35).
+- PC : `./chrono-cydera`, ou `/usr/bin/python3 -m chrono_cydera.app` (il faut `python3-gi`, `gir1.2-gtk-4.0` et `gir1.2-adw-1`).
+- Données de test : `CHRONO_CYDERA_DATA_DIR=android/test/data ./chrono-cydera`.
+- Android : `android/build.sh` produit `android/build/chrono-cydera.apk`. Il faut le SDK dans `~/Android/Sdk` (build-tools 35.0.0, platform android-35).
   La clé de signature n'est **pas** dans le dépôt : `build.sh` en crée une nouvelle dans `android/signing/` si elle est absente.
   Un APK signé avec une autre clé ne peut pas mettre à jour celui de Théo : il faut désinstaller avant.
 - Tests : `bash android/test/run.sh` (Java pur). Il vérifie aussi que le Python relit bien ce que Java écrit.

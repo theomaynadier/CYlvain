@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre.data;
+package fr.cytech.chronocydera.data;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;

@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -22,10 +22,10 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import fr.cytech.chronosemestre.data.Session;
-import fr.cytech.chronosemestre.data.Store;
-import fr.cytech.chronosemestre.data.Tracker;
-import fr.cytech.chronosemestre.data.Tree;
+import fr.cytech.chronocydera.data.Session;
+import fr.cytech.chronocydera.data.Store;
+import fr.cytech.chronocydera.data.Tracker;
+import fr.cytech.chronocydera.data.Tree;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import static fr.cytech.chronosemestre.Adw.*;
+import static fr.cytech.chronocydera.Adw.*;
 
 /**
  * Fenêtre principale = MainWindow de app.py, en disposition « téléphone » de libadwaita :
@@ -137,7 +137,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
             if (tree != null && i < tree.semesters.size()) setSemester(tree.semesters.get(i).id);
         });
         header.addView(semDrop.view, lp(-2, dp(36)));
-        TextView title = label(this, "Chrono Semestre", 15, FG, 700);
+        TextView title = label(this, "Chrono Cydera", 15, FG, 700);
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -208,7 +208,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
 
     private void reload(boolean force) {
         if (!hasAccess()) { status("folder", "Accès aux fichiers requis",
-                "Chrono Semestre lit et écrit le dossier synchronisé (" + App.DEFAULT_DIR + "). Android demande pour cela l'autorisation « Accès à tous les fichiers ».",
+                "Chrono Cydera lit et écrit le dossier synchronisé (" + App.DEFAULT_DIR + "). Android demande pour cela l'autorisation « Accès à tous les fichiers ».",
                 "Ouvrir les réglages", v -> {
                     Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()));
                     try { startActivity(i); } catch (RuntimeException e) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }

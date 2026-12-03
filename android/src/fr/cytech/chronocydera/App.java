@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.app.Application;
 import android.content.Context;
@@ -6,14 +6,14 @@ import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.provider.Settings;
 
-import fr.cytech.chronosemestre.data.Store;
-import fr.cytech.chronosemestre.data.Tracker;
+import fr.cytech.chronocydera.data.Store;
+import fr.cytech.chronocydera.data.Tracker;
 
 import java.io.File;
 
 /** Contient le Store et le Tracker uniques du processus (partagés par l'activité et le service). */
 public class App extends Application {
-    public static final String DEFAULT_DIR = "/storage/emulated/0/ChronoSemestre";
+    public static final String DEFAULT_DIR = "/storage/emulated/0/ChronoCydera";
     private static App inst;
     private Store store;
     private Tracker tracker;

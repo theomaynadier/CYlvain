@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# Lanceur de Chrono Semestre (Python système : GTK4 + libadwaita)
-DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-cd "$DIR" && exec /usr/bin/python3 -m chrono_semestre.app "$@"

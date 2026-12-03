@@ -1,6 +1,6 @@
-// Chrono Semestre — widget de la barre du haut.
-// Lit ~/ChronoSemestre/state/<appareil>.json (écrit par l'app) et pilote l'app
-// avec `chrono-semestre --toggle / --select / --normal / --stealth`.
+// Chrono Cydera — widget de la barre du haut.
+// Lit ~/ChronoCydera/state/<appareil>.json (écrit par l'app) et pilote l'app
+// avec `chrono-cydera --toggle / --select / --normal / --stealth`.
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
@@ -11,10 +11,10 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 const HOME = GLib.get_home_dir();
-const DATA_DIR = `${HOME}/ChronoSemestre`;
-const APP_CFG = `${HOME}/.config/chrono-semestre/config.json`;
-const WIDGET_CFG = `${HOME}/.config/chrono-semestre/widget.json`;
-const LAUNCHER = `${HOME}/Code/chrono-semestre/chrono-semestre`;
+const DATA_DIR = `${HOME}/ChronoCydera`;
+const APP_CFG = `${HOME}/.config/chrono-cydera/config.json`;
+const WIDGET_CFG = `${HOME}/.config/chrono-cydera/widget.json`;
+const LAUNCHER = `${HOME}/Code/chrono-cydera/chrono-cydera`;
 const STALE_S = 30;   // au-delà, l'app ne tourne plus (crash / fermée de force)
 
 function readJson(path) {
@@ -36,7 +36,7 @@ function parseLocal(iso) {
     return iso ? GLib.DateTime.new_from_iso8601(iso, GLib.TimeZone.new_local()) : null;
 }
 
-export default class ChronoSemestreWidget extends Extension {
+export default class ChronoCyderaWidget extends Extension {
     enable() {
         const appCfg = readJson(APP_CFG) ?? {};
         this._stateFile = `${DATA_DIR}/state/${appCfg.device ?? 'pc'}.json`;
@@ -44,7 +44,7 @@ export default class ChronoSemestreWidget extends Extension {
         this._state = null;
         this._lastSubjectsKey = '';
 
-        this._button = new PanelMenu.Button(0.5, 'Chrono Semestre');
+        this._button = new PanelMenu.Button(0.5, 'Chrono Cydera');
         const box = new St.BoxLayout({style_class: 'chrono-panel', y_align: Clutter.ActorAlign.CENTER});
         this._icon = new St.Icon({icon_name: 'media-playback-start-symbolic', style_class: 'system-status-icon'});
         this._label = new St.Label({text: '', y_align: Clutter.ActorAlign.CENTER, style_class: 'chrono-label'});
@@ -105,7 +105,7 @@ export default class ChronoSemestreWidget extends Extension {
         menu.addMenuItem(this._subjectsSection);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        menu.addAction('Ouvrir Chrono Semestre', () => this._run(['--normal']));
+        menu.addAction('Ouvrir Chrono Cydera', () => this._run(['--normal']));
         menu.addAction('Mode discret (faux terminal)', () => this._run(['--stealth']));
 
         const swSubj = new PopupMenu.PopupSwitchMenuItem('Matière dans la barre', this._prefs.showSubject);
@@ -207,7 +207,7 @@ export default class ChronoSemestreWidget extends Extension {
         try {
             GLib.file_set_contents(WIDGET_CFG, JSON.stringify(this._prefs));
         } catch (e) {
-            logError(e, 'chrono-semestre');
+            logError(e, 'chrono-cydera');
         }
         this._render();
     }
@@ -216,7 +216,7 @@ export default class ChronoSemestreWidget extends Extension {
         try {
             Gio.Subprocess.new([LAUNCHER, ...args], Gio.SubprocessFlags.NONE);
         } catch (e) {
-            Main.notifyError('Chrono Semestre', `Impossible de lancer l'app : ${e.message}`);
+            Main.notifyError('Chrono Cydera', `Impossible de lancer l'app : ${e.message}`);
             return;
         }
         // relit l'état dès que l'app a répondu

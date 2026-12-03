@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="fr.cytech.chronosemestre"
+    package="fr.cytech.chronocydera"
     android:versionCode="1"
     android:versionName="0.1.0">
 
@@ -13,7 +13,7 @@
 
     <application
         android:name=".App"
-        android:label="Chrono Semestre"
+        android:label="Chrono Cydera"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"

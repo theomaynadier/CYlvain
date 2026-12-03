@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;

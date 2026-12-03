@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Importe une COPIE de l'ancien ~/Documents/chrono_sessions.csv (jamais modifié).
 
-Écrit ~/ChronoSemestre/sessions/legacy-pc.csv. Ré-exécutable sans risque : le fichier
+Écrit ~/ChronoCydera/sessions/legacy-pc.csv. Ré-exécutable sans risque : le fichier
 importé est réécrit en entier avec des ids stables (on peut relancer tant qu'on utilise
 encore l'ancien script).
 """
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from chrono_semestre.store import HEADER, Store  # noqa: E402
+from chrono_cydera.store import HEADER, Store  # noqa: E402
 
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Documents" / "chrono_sessions.csv"
 

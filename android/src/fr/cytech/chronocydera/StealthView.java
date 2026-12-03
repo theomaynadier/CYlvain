@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.content.Context;
 import android.os.Handler;
@@ -16,12 +16,12 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import fr.cytech.chronosemestre.data.Tree;
+import fr.cytech.chronocydera.data.Tree;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static fr.cytech.chronosemestre.Adw.*;
+import static fr.cytech.chronocydera.Adw.*;
 
 /**
  * Mode discret (stealth.py) : un faux terminal, mêmes écrans, mêmes textes et mêmes touches.

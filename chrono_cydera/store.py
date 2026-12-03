@@ -1,13 +1,13 @@
-"""Stockage des données de Chrono Semestre.
+"""Stockage des données de Chrono Cydera.
 
-Dossier de données (partageable avec Syncthing) : ~/ChronoSemestre
+Dossier de données (partageable avec Syncthing) : ~/ChronoCydera
   subjects.json            arborescence semestres > catégories > matières (+ parties CM/TD/Annale)
   sessions/<appareil>.csv  une ligne par micro-session ; chaque appareil n'écrit QUE son fichier
                            -> aucune collision de synchro, l'app fusionne tous les fichiers
   state/<appareil>.json    session en cours (checkpoint toutes les 10 s, sert à la reprise
                            après crash et aux widgets)
 
-Config locale (non synchronisée) : ~/.config/chrono-semestre/config.json
+Config locale (non synchronisée) : ~/.config/chrono-cydera/config.json
 """
 from __future__ import annotations
 
@@ -21,8 +21,37 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-DATA_DIR = Path(os.environ.get("CHRONO_DATA_DIR", Path.home() / "ChronoSemestre"))
-CONFIG_DIR = Path.home() / ".config" / "chrono-semestre"
+DATA_DIR = Path(os.environ.get("CHRONO_CYDERA_DATA_DIR", Path.home() / "ChronoCydera"))
+CONFIG_DIR = Path.home() / ".config" / "chrono-cydera"
+# Chrono Semestre (app sœur, installée à côté) : lu une seule fois, jamais écrit.
+OLD_DATA_DIR = Path.home() / "ChronoSemestre"
+OLD_CONFIG_DIR = Path.home() / ".config" / "chrono-semestre"
+
+
+def import_chrono_semestre() -> bool:
+    """Premier lancement : copie l'historique de Chrono Semestre (matières, ops, sessions, config).
+    Ne fait rien si ~/ChronoCydera existe déjà ou si un dossier de test est imposé. state/ n'est pas
+    copié : un chrono en cours dans Chrono Semestre ne doit pas reprendre ici."""
+    import shutil
+    if "CHRONO_CYDERA_DATA_DIR" in os.environ or DATA_DIR.exists() or not OLD_DATA_DIR.is_dir():
+        return False
+    tmp = DATA_DIR.with_name(DATA_DIR.name + ".import.tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    if (OLD_DATA_DIR / "subjects.json").is_file():
+        shutil.copy2(OLD_DATA_DIR / "subjects.json", tmp / "subjects.json")
+    for sub, pat in (("subjects-ops", "*.jsonl"), ("sessions", "*.csv")):
+        (tmp / sub).mkdir()
+        for p in (OLD_DATA_DIR / sub).glob(pat):
+            if not Store._ignored(p):
+                shutil.copy2(p, tmp / sub / p.name)
+    os.replace(tmp, DATA_DIR)          # tout ou rien : un import coupé est refait au lancement suivant
+    for name in ("config.json", "widget.json"):
+        src, dst = OLD_CONFIG_DIR / name, CONFIG_DIR / name
+        if src.is_file() and not dst.exists():
+            CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+    return True
 
 HEADER = ["id", "start_iso", "end_iso", "duration_sec", "semester", "top_category",
           "subject", "part", "kind", "note", "device"]
@@ -73,6 +102,8 @@ def _atomic_write(path: Path, text: str) -> None:
 class Store:
     def __init__(self, data_dir: Path = DATA_DIR):
         self.data_dir = Path(data_dir)
+        if self.data_dir == DATA_DIR:
+            import_chrono_semestre()
         self.sessions_dir = self.data_dir / "sessions"
         self.state_dir = self.data_dir / "state"
         for d in (self.sessions_dir, self.state_dir, CONFIG_DIR):

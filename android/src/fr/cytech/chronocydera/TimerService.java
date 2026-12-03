@@ -1,4 +1,4 @@
-package fr.cytech.chronosemestre;
+package fr.cytech.chronocydera;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -13,7 +13,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
-import fr.cytech.chronosemestre.data.Tracker;
+import fr.cytech.chronocydera.data.Tracker;
 
 /** Service au premier plan : garde le processus vivant écran éteint et checkpoint l'état toutes les 10 s. */
 public class TimerService extends Service {

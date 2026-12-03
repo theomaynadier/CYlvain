@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# APK de Chrono Semestre (pas de Gradle : aapt2 + javac + d8 + zipalign + apksigner).
-#   ./build.sh   ->  build/chrono-semestre.apk (signé avec une clé dans signing/dev.keystore, créée seulement si absente)
+# APK de Chrono Cydera (pas de Gradle : aapt2 + javac + d8 + zipalign + apksigner).
+#   ./build.sh   ->  build/chrono-cydera.apk (signé avec une clé dans signing/dev.keystore, créée seulement si absente)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,7 +23,7 @@ if [ ! -s "$keystore" ]; then
   head -c 24 /dev/urandom | base64 > "$keypass"
   "$JAVA" --module java.base/sun.security.tools.keytool.Main -genkeypair -alias chrono \
     -keyalg RSA -keysize 3072 -validity 3650 -storetype PKCS12 -keystore "$keystore" \
-    -storepass:file "$keypass" -dname 'CN=Chrono Semestre debug' > /dev/null 2>&1
+    -storepass:file "$keypass" -dname 'CN=Chrono Cydera debug' > /dev/null 2>&1
   echo 'Clé créée dans signing/ : à conserver et sauvegarder, ne jamais la regénérer.'
 fi
 
@@ -45,6 +45,6 @@ cp build/resources.apk build/unsigned.apk
 
 "$bt/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 "$JAVA" -jar "$bt/lib/apksigner.jar" sign --ks "$keystore" --ks-key-alias chrono \
-  --ks-pass "file:$keypass" --v4-signing-enabled false --out build/chrono-semestre.apk build/aligned.apk
-"$JAVA" -jar "$bt/lib/apksigner.jar" verify build/chrono-semestre.apk
-echo "APK : $PWD/build/chrono-semestre.apk ($(stat -c %s build/chrono-semestre.apk) octets)"
+  --ks-pass "file:$keypass" --v4-signing-enabled false --out build/chrono-cydera.apk build/aligned.apk
+"$JAVA" -jar "$bt/lib/apksigner.jar" verify build/chrono-cydera.apk
+echo "APK : $PWD/build/chrono-cydera.apk ($(stat -c %s build/chrono-cydera.apk) octets)"
