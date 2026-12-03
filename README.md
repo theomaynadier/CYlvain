@@ -121,7 +121,10 @@ Le lanceur et le widget supposent que le dépôt est dans `~/Code/chrono-cydera`
 `.desktop` et `LAUNCHER` dans `extension.js`).
 
 ### Android
-`android/build.sh` construit `android/build/chrono-cydera.apk` (Java pur, sans Gradle ; il faut le SDK dans
+**[⬇ Télécharger cylvain.apk](https://github.com/theomaynadier/CYlvain/releases/latest/download/cylvain.apk)**
+(dernière version, voir les [releases](https://github.com/theomaynadier/CYlvain/releases)).
+
+Pour le reconstruire : `android/build.sh` construit `android/build/chrono-cydera.apk` (Java pur, sans Gradle ; il faut le SDK dans
 `~/Android/Sdk`, build-tools 35.0.0, platform android-35). Au premier lancement, autorise « Accès à tous les fichiers ».
 
 ### Inscription au classement en ligne de commande
