@@ -73,6 +73,24 @@ final class Adw {
         return t;
     }
 
+    /** EB Garamond (titres et chrono, comme l'app PC). Licence SIL OFL : res/raw/eb_garamond.ttf. */
+    static Typeface garamond() {
+        Typeface t = FONTS.get("garamond");
+        if (t != null) return t;
+        try {
+            File f = new File(app.getCacheDir(), "eb_garamond.ttf");
+            if (!f.isFile()) {
+                try (InputStream in = app.getResources().openRawResource(R.raw.eb_garamond); FileOutputStream o = new FileOutputStream(f)) {
+                    byte[] b = new byte[65536];
+                    for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                }
+            }
+            t = Typeface.createFromFile(f);
+        } catch (Exception e) { t = Typeface.SERIF; }
+        FONTS.put("garamond", t);
+        return t;
+    }
+
     static TextView label(Context c, String s, float sp, int color, int weight) {
         TextView t = new TextView(c);
         t.setText(s);

@@ -101,6 +101,10 @@ final class Sym extends Drawable {
                 p.moveTo(3, 6); p.lineTo(8, 11); p.lineTo(13, 6);
                 c.drawPath(p, s);
                 break;
+            case "star":
+                p.moveTo(8.00f, 1.40f); p.lineTo(9.76f, 5.97f); p.lineTo(14.66f, 6.24f); p.lineTo(10.85f, 9.33f); p.lineTo(12.11f, 14.06f); p.lineTo(8.00f, 11.40f); p.lineTo(3.89f, 14.06f); p.lineTo(5.15f, 9.33f); p.lineTo(1.34f, 6.24f); p.lineTo(6.24f, 5.97f); p.close();
+                c.drawPath(p, f);
+                break;
             case "check":
                 p.moveTo(2.5f, 8.5f); p.lineTo(6, 12); p.lineTo(13.5f, 4);
                 c.drawPath(p, s);

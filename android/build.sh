@@ -28,8 +28,14 @@ if [ ! -s "$keystore" ]; then
 fi
 
 "$bt/aapt2" compile --dir res -o build/resources.zip
-"$bt/aapt2" link -o build/resources.apk -I "$platform" --manifest AndroidManifest.xml \
-  --auto-add-overlay --java build/gen build/resources.zip
+# DEBUG=1 : version de test pour l'émulateur seulement (débogable, HTTP autorisé vers le serveur de test local).
+manifest=AndroidManifest.xml
+if [ -n "${DEBUG:-}" ]; then
+  manifest=build/AndroidManifest.debug.xml
+  sed 's|<application|<application android:usesCleartextTraffic="true"|' AndroidManifest.xml > "$manifest"
+fi
+"$bt/aapt2" link -o build/resources.apk -I "$platform" --manifest "$manifest" \
+  --auto-add-overlay --java build/gen build/resources.zip ${DEBUG:+--debug-mode}
 
 find src build/gen -name '*.java' > build/sources.txt
 "$JAVA" --module jdk.compiler/com.sun.tools.javac.Main --release 11 -encoding UTF-8 -nowarn \

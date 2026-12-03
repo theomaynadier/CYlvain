@@ -44,8 +44,13 @@ import static fr.cytech.chronocydera.Adw.*;
  * même en-tête (semestre, mode discret, menu), les trois onglets Chrono / Stats / Journal passent
  * dans une barre en bas (Adw.ViewSwitcherBar), le panneau chrono s'empile au-dessus de la liste.
  */
-public class MainActivity extends Activity implements StealthView.Host, JournalPage.Host {
+public class MainActivity extends Activity implements StealthView.Host, JournalPage.Host, ClassementPage.Host {
     static final String HIDDEN = "••:••:••";
+    /** Murmures du cosmos : une phrase par jour de la semaine (lundi = 0), presque invisible sous le chrono. */
+    static final String[] MURMURES = {"Chaque minute est une étoile.", "La lumière récompense la constance.",
+            "Le cosmos voit tes révisions.", "Même les galaxies ont commencé par un TD.",
+            "Un chapitre après l'autre, comme les planètes.", "Que la paix soit sur tes partiels.",
+            "Le Grand Monarque révise aussi le dimanche."};
     private final Handler h = new Handler(Looper.getMainLooper());
 
     // données
@@ -65,6 +70,8 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
     private ScrollView chronoPage;
     private StatsPage stats;
     private JournalPage journal;
+    private ClassementPage classement;
+    private android.widget.ImageView emblem;
     private StealthView stealth;
     private String page = "chrono";
     private final Map<String, LinearLayout> tabs = new LinkedHashMap<>();
@@ -78,7 +85,10 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
     private final Runnable tick = new Runnable() {
         int n;
         @Override public void run() {
-            if (++n % 12 == 0) reload(false);          // ~3 s : fichiers modifiés par un autre appareil ?
+            if (++n % 12 == 0) {                        // ~3 s : fichiers modifiés par un autre appareil ?
+                reload(false);
+                if (classement != null && tree != null) classement.maybePush();
+            }
             if (tree != null) {
                 if (!LocalDate.now().equals(day)) { day = LocalDate.now(); reload(true); }
                 update();
@@ -96,7 +106,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
         root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackground(halo());
         normal = vbox(this);
         root.addView(normal, new FrameLayout.LayoutParams(-1, -1));
         buildHeader();
@@ -112,6 +122,22 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         part = emptyToNull(App.get().prefs().getString("part", null));
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+    }
+
+    /** Fond nuit + halo doré en haut à droite + voile violet en bas à gauche (comme le CSS PC). */
+    private android.graphics.drawable.Drawable halo() {
+        android.graphics.drawable.GradientDrawable gold = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x26F0CD6E, 0x00F0CD6E});
+        gold.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        gold.setGradientCenter(0.82f, -0.04f);
+        gold.setGradientRadius(dpf(320));
+        android.graphics.drawable.GradientDrawable violet = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x1F7F6BD6, 0x007F6BD6});
+        violet.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        violet.setGradientCenter(0.05f, 1.05f);
+        violet.setGradientRadius(dpf(300));
+        return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(BG), gold, violet});
     }
 
     private static String emptyToNull(String s) { return s == null || s.isEmpty() ? null : s; }
@@ -136,8 +162,14 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         semDrop = new DropDown(this, new ArrayList<>(), 0, true, i -> {
             if (tree != null && i < tree.semesters.size()) setSemester(tree.semesters.get(i).id);
         });
+        android.widget.ImageView hlogo = new android.widget.ImageView(this);
+        hlogo.setImageResource(R.drawable.cylvain_emblem);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(30), dp(30));
+        hl.rightMargin = dp(6);
+        header.addView(hlogo, hl);
         header.addView(semDrop.view, lp(-2, dp(36)));
-        TextView title = label(this, "CYlvain", 15, FG, 700);
+        TextView title = label(this, "CYlvain", 19, FG, 400);
+        title.setTypeface(garamond());
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -150,15 +182,20 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
     }
 
     private void openMenu(View anchor) {
-        Adw.menu(anchor, new String[]{"Masquer / afficher les temps (Espace)", "Modifier les matières…", "Recharger les données",
-                "Ouvrir le dossier des données", "Raccourcis et aide", "Quitter (Ctrl+Q)"}, i -> {
+        boolean showLogo = App.get().prefs().getBoolean("show_emblem", true);
+        Adw.menu(anchor, new String[]{"Masquer / afficher les temps (Espace)", showLogo ? "Cacher le grand logo" : "Afficher le grand logo",
+                "Modifier les matières…", "Recharger les données", "Ouvrir le dossier des données", "Raccourcis et aide", "Quitter (Ctrl+Q)"}, i -> {
             switch (i) {
                 case 0: toggleHidden(); break;
-                case 1: editSubjects(); break;
-                case 2: lastPrint = Long.MIN_VALUE; reload(true); break;
-                case 3: dataFolder(); break;
-                case 4: help(); break;
-                case 5: quit(); break;
+                case 1:
+                    App.get().prefs().edit().putBoolean("show_emblem", !showLogo).apply();
+                    if (emblem != null) emblem.setVisibility(showLogo ? View.GONE : View.VISIBLE);
+                    break;
+                case 2: editSubjects(); break;
+                case 3: lastPrint = Long.MIN_VALUE; reload(true); break;
+                case 4: dataFolder(); break;
+                case 5: help(); break;
+                case 6: quit(); break;
             }
         });
     }
@@ -170,7 +207,8 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         View top = new View(this);
         top.setBackgroundColor(0xFF1F1F1F);
         normal.addView(top, lp(-1, Math.max(1, dp(1))));
-        String[][] t = {{"chrono", "Chrono", "alarm"}, {"stats", "Stats", "view-reveal"}, {"journal", "Journal", "view-list"}};
+        String[][] t = {{"chrono", "Chrono", "alarm"}, {"stats", "Stats", "view-reveal"}, {"journal", "Journal", "view-list"},
+                {"classement", "Classement", "star"}};
         for (String[] x : t) {
             LinearLayout b = vbox(this);
             b.setGravity(Gravity.CENTER);
@@ -193,6 +231,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         chronoPage.setVisibility(name.equals("chrono") ? View.VISIBLE : View.GONE);
         stats.setVisibility(name.equals("stats") ? View.VISIBLE : View.GONE);
         journal.setVisibility(name.equals("journal") ? View.VISIBLE : View.GONE);
+        classement.setVisibility(name.equals("classement") ? View.VISIBLE : View.GONE);
         pages.requestFocus();          // la recherche du Journal ne prend pas le focus toute seule (Espace reste un raccourci)
         onPage();
     }
@@ -201,6 +240,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         if (tree == null) return;
         if (page.equals("stats")) stats.refresh(tree, sessions, sem);
         else if (page.equals("journal")) journal.refresh(tree, sessions);
+        else if (page.equals("classement")) classement.onShown();
     }
 
     // ---------- chargement ----------
@@ -307,20 +347,29 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         pages.addView(stats, new FrameLayout.LayoutParams(-1, -1));
         journal = new JournalPage(this, this);
         pages.addView(journal, new FrameLayout.LayoutParams(-1, -1));
+        classement = new ClassementPage(this, this);
+        pages.addView(classement, new FrameLayout.LayoutParams(-1, -1));
         showPage(page);
         stats.setHidden(hidden);
         journal.setHidden(hidden);
+        classement.setHidden(hidden);
     }
 
     private View buildTimerPanel() {
         LinearLayout box = vbox(this);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
+        emblem = new android.widget.ImageView(this);
+        emblem.setImageResource(R.drawable.cylvain_emblem);
+        emblem.setVisibility(App.get().prefs().getBoolean("show_emblem", true) ? View.VISIBLE : View.GONE);
+        box.addView(emblem, new LinearLayout.LayoutParams(dp(132), dp(110)));
         catLbl = label(this, "", 12, DIM, 700);
         catLbl.setLetterSpacing(0.05f);
-        subjLbl = label(this, "", 24, FG, 700);
+        subjLbl = label(this, "", 28, FG, 400);
+        subjLbl.setTypeface(garamond());
         subjLbl.setGravity(Gravity.CENTER);
-        timeLbl = label(this, "00:00:00", 64, FG, 300);
-        timeLbl.setFontFeatureSettings("tnum");
+        timeLbl = label(this, "00:00:00", 72, FG, 400);
+        timeLbl.setTypeface(garamond());
+        timeLbl.setFontFeatureSettings("lnum, tnum");
         timeLbl.setSingleLine(true);
         stateLbl = label(this, "", 18, FG, 400);
         otherLbl = label(this, "", 13, DIM, 400);
@@ -355,6 +404,10 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         recoveredLbl = label(this, "", 13, DIM, 400);
         recoveredLbl.setGravity(Gravity.CENTER);
         box.addView(recoveredLbl, lp(-2, -2, dp(10)));
+        TextView murmure = label(this, "✦ " + MURMURES[LocalDate.now().getDayOfWeek().getValue() - 1], 13, 0x47F3EAD6, 400);
+        murmure.setTypeface(android.graphics.Typeface.create(garamond(), android.graphics.Typeface.ITALIC));
+        murmure.setGravity(Gravity.CENTER);
+        box.addView(murmure, lp(-2, -2, dp(18)));
         return box;
     }
 
@@ -469,7 +522,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
             if (tag == null || (int) tag != bg) {
                 b.setTag(bg);
                 b.setBackground(ripple(bg, 6));
-                b.setTextColor(active && !running ? ACCENT_FG : FG);
+                b.setTextColor(active && running ? 0xFF1A1305 : active ? ACCENT_FG : FG);   // texte sombre sur l'or, comme sur PC
             }
         }
         for (Map.Entry<String, Group> e : catGroups.entrySet())
@@ -491,8 +544,14 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
             sumVal[1].setText("—");
         }
         sumVal[2].setText(time(todayTotal()));
-        timeLbl.setText(time(current()));
-        timeLbl.setTextColor(running ? ACCENT : FG);
+        sumTitle[2].setText(todayTotal() >= 7 * 3600 ? "Total du jour ✦" : "Total du jour");
+        long cur = current();
+        timeLbl.setText(time(cur));
+        timeLbl.setTextColor(running ? ACCENT_FG : FG);
+        boolean onze = running && !hidden && cur % 3600 / 60 == 11 && cur % 60 == 11;      // xx:11:11
+        if (onze) timeLbl.setShadowLayer(dpf(16), 0, 0, 0xE6FFFFFF);
+        else if (running) timeLbl.setShadowLayer(dpf(12), 0, 0, 0x73F0CD6E);
+        else timeLbl.setShadowLayer(0, 0, 0, 0);
         stateLbl.setText(running ? "● En cours" : "○ En pause");
         stateLbl.setTextColor(running ? SUCCESS : FG);
         ((android.widget.ImageView) playBtn.getChildAt(0)).setImageDrawable(new Sym(running ? "pause" : "play", FG));
@@ -500,7 +559,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         playBtn.setEnabled(ok);
         playBtn.setAlpha(ok ? 1f : 0.5f);
         recoveredLbl.setVisibility(recoveredSec >= 60 ? View.VISIBLE : View.GONE);
-        recoveredLbl.setText(fmtShort(recoveredSec) + " récupérées d'une session interrompue.");
+        recoveredLbl.setText(fmtShort(recoveredSec) + " récupérées d'une session interrompue. Rien ne se perd dans le cosmos.");
         if (stealth != null && stealth.getVisibility() == View.VISIBLE) { /* le terminal se redessine seul */ }
     }
 
@@ -549,7 +608,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
 
     private void toggleHidden() {
         hidden = !hidden;
-        if (stats != null) { stats.setHidden(hidden); journal.setHidden(hidden); }
+        if (stats != null) { stats.setHidden(hidden); journal.setHidden(hidden); classement.setHidden(hidden); }
         update();
     }
 
@@ -608,7 +667,8 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
                         + "▶ : start / pause\n− : enlever des minutes\n+ : ajouter du travail non traqué (aujourd'hui, hier, avant-hier)\n"
                         + "Icône terminal : mode discret (faux terminal) ⇄ normal\nMenu : masquer / afficher les temps\n\n"
                         + "Avec un clavier : Entrée start / pause, Espace masquer, $ ou − enlever, + ajouter, F12 mode discret, ² ou Ctrl+Q quitter, Ctrl+R recharger.\n\n"
-                        + "Quitter l'app pendant un chrono le laisse tourner en arrière-plan (notification).")
+                        + "Quitter l'app pendant un chrono le laisse tourner en arrière-plan (notification).\n\n"
+                        + "✦ La lumière veille sur tes révisions.")
                 .response("ok", "OK", 0).show(id -> { });
     }
 
@@ -775,6 +835,29 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
         TimerService.refresh(this);
         reload(true);
     }
+
+    // ---------- Classement (ClassementPage.Host) ----------
+    /** Sessions enregistrées + le chrono en cours (pour que le temps compte avant la pause). */
+    @Override public List<Session> sessionsForPush() {
+        List<Session> out = new ArrayList<>(sessions);
+        Tracker tr = App.get().tracker();
+        if (tr.running && tr.subject != null) {
+            Session s = new Session();
+            s.id = "live";
+            s.start = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(tr.startWallMs), java.time.ZoneId.systemDefault()).withNano(0);
+            s.duration = tr.elapsed();
+            s.end = s.start.plusSeconds(s.duration);
+            s.subject = tr.subject;
+            s.part = tr.part == null ? "" : tr.part;
+            s.kind = "work";
+            out.add(s);
+        }
+        return out;
+    }
+
+    @Override public long dataPrint() { return App.get().store().fingerprint(); }
+
+    @Override public void toast(String msg) { toast(msg, null); }
 
     @Override public Tree tree() { return tree; }
     @Override public String sem() { return sem; }

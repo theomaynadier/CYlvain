@@ -7,7 +7,7 @@
 <p align="center"><i>Bro veut bosser, pas freeze son pc h24.</i> ✦</p>
 
 **CYlvain** est un chrono de révision par matière, léger, pour GNOME (Python + GTK4/libadwaita), avec un widget
-dans la barre du haut et une appli Android. Il envoie tes heures dans le **classement de Cydera** : les autres élèves
+dans la barre du haut et une appli Android (avec son propre onglet Classement). Il envoie tes heures dans le **classement de Cydera** : les autres élèves
 te voient dans leur appli Cydera comme n'importe quel utilisateur de Cydera, sans que tu aies à garder Cydera ouvert.
 
 C'est une copie de **Chrono Semestre** (même architecture, mêmes onglets, même widget) avec en plus l'onglet
@@ -123,6 +123,8 @@ Le lanceur et le widget supposent que le dépôt est dans `~/Code/chrono-cydera`
 ### Android
 **[⬇ Télécharger cylvain.apk](https://github.com/theomaynadier/CYlvain/releases/latest/download/cylvain.apk)**
 (dernière version, voir les [releases](https://github.com/theomaynadier/CYlvain/releases)).
+
+Sur le téléphone aussi, l'onglet **Classement** se connecte avec l'identifiant ENT et envoie tes temps ; règle « Compter à partir du » comme sur le PC, puisque le PC et le téléphone envoient tous les deux les mêmes données synchronisées.
 
 Pour le reconstruire : `android/build.sh` construit `android/build/chrono-cydera.apk` (Java pur, sans Gradle ; il faut le SDK dans
 `~/Android/Sdk`, build-tools 35.0.0, platform android-35). Au premier lancement, autorise « Accès à tous les fichiers ».
