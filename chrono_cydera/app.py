@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 import gi
 
@@ -89,6 +90,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.sem_model = Gtk.StringList()
         self.sem_drop = Gtk.DropDown(model=self.sem_model, tooltip_text="Semestre")
         self.sem_drop.connect("notify::selected", self._on_sem_changed)
+        logo = Path(__file__).resolve().parent.parent / "assets" / "cylvain-header.png"
+        if logo.exists():
+            header.pack_start(Gtk.Image(file=str(logo), pixel_size=28, tooltip_text="CYlvain ✦", margin_end=4))
         header.pack_start(self.sem_drop)
 
         stealth_btn = Gtk.Button(icon_name="utilities-terminal-symbolic",
@@ -151,6 +155,10 @@ class MainWindow(Adw.ApplicationWindow):
     def _build_timer_panel(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True,
                       valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, margin_start=24, margin_end=24)
+        emblem = Path(__file__).resolve().parent.parent / "assets" / "cylvain-emblem.png"
+        if emblem.exists():
+            box.append(Gtk.Picture(file=Gio.File.new_for_path(str(emblem)), can_shrink=True,
+                                   content_fit=Gtk.ContentFit.CONTAIN, height_request=120, margin_bottom=6))
         self.cat_lbl = Gtk.Label(css_classes=["dim-label", "caption-heading"])
         self.subj_lbl = Gtk.Label(css_classes=["subject-title"])
         self.time_lbl = Gtk.Label(label="00:00:00", css_classes=["big-time"])
