@@ -31,14 +31,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Le style GTK4 / libadwaita sombre (thème Yaru, accent orange) de l'app PC, refait à la main :
+ * Le style GTK4 / libadwaita sombre (accent bleu, pour ne pas confondre avec Chrono Semestre) de l'app PC, refait à la main :
  * mêmes couleurs, police Ubuntu Sans, boxed-list, ActionRow, PreferencesGroup, AlertDialog, Toast, DropDown.
  */
 final class Adw {
     // couleurs relevées sur les captures de l'app PC
     static final int BG = 0xFF2C2C2C, CARD = 0xFF3D3D3D, SEP = 0xFF333333, BTN = 0xFF424242, BTN_ON = 0xFF696969,
             DIALOG = 0xFF383838, POPOVER = 0xFF383838, FG = 0xFFFFFFFF, DIM = 0xFF9A9A9A,
-            ACCENT = 0xFFE95420, ACCENT_FG = 0xFFF0784A, ACCENT_BG = 0xFF4F433E,
+            ACCENT = 0xFF3584E4, ACCENT_FG = 0xFF78AEED, ACCENT_BG = 0xFF3A4556,
             SUCCESS = 0xFF57E389, ERROR = 0xFFFF7B63, TOAST = 0xFF4A4A4A,
             BLUE = 0xFF3584E4, ORANGE = 0xFFE66100, PURPLE = 0xFF9141AC, GREEN = 0xFF2EC27E;
 

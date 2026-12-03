@@ -81,7 +81,7 @@ public class TimerService extends Service {
         String sem = t.semester == null ? "" : " · " + t.semester;
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_timer)
-                .setColor(0xFFE95420)
+                .setColor(0xFF3584E4)
                 .setContentTitle(subj + part)
                 .setContentText(stealth ? "~/Documents" : "Chrono en cours" + sem)
                 .setUsesChronometer(true)

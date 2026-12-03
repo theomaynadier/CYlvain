@@ -5,8 +5,8 @@
 .chrono-play { border-radius: 999px; width: 56px; height: 56px; margin-bottom: 6px;
                background-color: rgba(255,255,255,0.10); }
 .chrono-play:hover { background-color: rgba(255,255,255,0.18); }
-.chrono-play.running { background-color: #e66100; color: #ffffff; }
-.chrono-play.running:hover { background-color: #f57a1f; }
+.chrono-play.running { background-color: #3584e4; color: #ffffff; }
+.chrono-play.running:hover { background-color: #4a90e8; }
 .chrono-subject { font-weight: bold; font-size: 1.15em; }
 .chrono-time { font-size: 1.9em; font-weight: 300; font-feature-settings: "tnum"; }
 .chrono-info { font-size: 0.85em; color: rgba(255,255,255,0.65); }

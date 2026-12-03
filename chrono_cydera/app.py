@@ -27,6 +27,10 @@ from .store import Store  # noqa: E402
 APP_ID = os.environ.get("CHRONO_CYDERA_APP_ID", "io.github.chronocydera.ChronoCydera")
 
 CSS = b"""
+/* Accent bleu (Chrono Semestre est orange) : on distingue les deux apps d'un coup d'oeil. */
+@define-color accent_bg_color #3584e4;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #78aeed;
 .big-time { font-size: 64pt; font-weight: 300; font-feature-settings: "tnum"; }
 .big-time.running { color: @accent_color; }
 .time-chip { font-feature-settings: "tnum"; min-width: 96px; }
