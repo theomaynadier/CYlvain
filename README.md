@@ -1,14 +1,150 @@
-# CYlvain
+<p align="center">
+  <img src="assets/cylvain-256.png" width="180" alt="Logo CYlvain">
+</p>
+
+<h1 align="center">CYlvain</h1>
+
+<p align="center"><i>Bro veut bosser, pas freeze son pc h24.</i> ✦</p>
+
+**CYlvain** est un chrono de révision par matière, léger, pour GNOME (Python + GTK4/libadwaita), avec un widget
+dans la barre du haut et une appli Android. Il envoie tes heures dans le **classement de Cydera** : les autres élèves
+te voient dans leur appli Cydera comme n'importe quel utilisateur de Cydera, sans que tu aies à garder Cydera ouvert.
+
+C'est une copie de **Chrono Semestre** (même architecture, mêmes onglets, même widget) avec en plus l'onglet
+Classement et une direction artistique « Christ cosmique » : nuit, or et ivoire, titres en Garamond.
 
 Nom technique (dossiers, commande, identifiants) : `chrono-cydera`.
-Logo : `assets/cylvain-logo.png` (icône installée dans `~/.local/share/icons/hicolor/256x256/apps/io.github.chronocydera.ChronoCydera.png`), version barre du haut : `gnome-extension/chrono-cydera@cytech.local/cylvain-panel.png`.
 
-Copie de **Chrono Semestre** (même architecture, mêmes onglets, même widget) avec en plus un onglet
-**Classement** : tes temps sont envoyés au serveur de classement de **Cydera**, donc les autres élèves te voient
-dans leur appli Cydera comme n'importe quel utilisateur de Cydera.
+## Captures
+
+### Chrono
+Les matières du semestre à gauche (un clic sur CM / TD / Annale lance le chrono, un second clic le met en pause), le
+gros chrono à droite, avec les totaux de la matière, de la catégorie et du jour. Le grand logo peut être caché
+(menu ☰ → « Afficher le grand logo »).
+
+![Onglet Chrono](docs/screenshots/chrono.png)
+
+### Stats
+Total, moyenne par jour actif, série en cours, meilleur jour ; heures par jour, profil horaire, calendrier ; par
+jour, semaine, mois, semestre ou depuis toujours.
+
+![Onglet Stats](docs/screenshots/stats.png)
+
+### Journal
+Toutes les sessions jour par jour (chrono, ajouts manuels, retraits), avec filtre par matière et suppression
+annulable.
+
+![Onglet Journal](docs/screenshots/journal.png)
+
+### Classement
+Le classement Cydera par jour, semaine, mois ou semestre, et les réglages « Ce que voient les autres ».
+*(Capture faite sur un serveur de test avec de faux élèves.)*
+
+![Onglet Classement](docs/screenshots/classement.png)
+
+### Mode discret
+Une fausse fenêtre de terminal, pilotée au clavier (F12 pour basculer). Quand un chrono tourne, elle n'affiche
+qu'un « ▸ ».
+
+![Mode discret](docs/screenshots/discret.png)
+
+## Comment ça marche
+
+```
+ PC (GNOME)                              Téléphone (Android)
+┌────────────────────────┐               ┌────────────────────────┐
+│ CYlvain (GTK)          │   Syncthing   │ CYlvain (APK)          │
+│ + widget barre du haut │ ◀───────────▶ │                        │
+└───────────┬────────────┘               └────────────────────────┘
+            │   agrégats par jour (HTTPS)
+            ▼
+┌──────────────────────────────┐       ┌───────────────────────┐
+│ serveur de classement Cydera │ ◀───▶ │ Cydera chez tes potes │
+└──────────────────────────────┘       └───────────────────────┘
+```
+
+Syncthing synchronise le dossier `~/ChronoSemestre/CYlvain/` ; seul le PC parle au serveur (il envoie aussi le temps fait sur le téléphone).
+
+### 1. Le chrono et les données
+- Chaque appareil écrit **seulement ses propres fichiers** (`sessions/<appareil>.csv`, `state/<appareil>.json`,
+  `subjects-ops/<appareil>.jsonl`) : Syncthing ne peut jamais créer de conflit, et l'appli fusionne les fichiers de
+  tous les appareils.
+- Les sessions ne sont jamais modifiées, seulement ajoutées (une suppression est une ligne `delete` qui annule l'autre).
+- L'état est sauvegardé toutes les 10 s : après un crash, le temps est récupéré jusqu'au dernier checkpoint. Une
+  session qui passe minuit est coupée en deux.
+- Si un chrono tourne sur un autre appareil, l'appli affiche « Chrono en cours sur … » pour éviter de compter deux fois.
+
+### 2. Le classement Cydera
+- **Connexion** (onglet Classement) avec ton identifiant ENT, comme dans Cydera. Le serveur de Cydera reconnaît le
+  titulaire d'une adresse CY grâce à une **preuve** : l'empreinte de l'identifiant interne de sa boîte mail, lisible
+  seulement une fois connecté à la messagerie CY. CYlvain fait la même connexion que Cydera (portail CAS de CY, puis
+  lecture du profil de la messagerie). Le mot de passe sert à cette seule connexion : il n'est **ni gardé ni
+  journalisé**. Seul le jeton du compte est gardé (`~/.config/chrono-cydera/classement-compte.json`, lisible par toi seul).
+  Si tu avais déjà un compte Cydera, il est repris.
+- **Envoi** : uniquement des agrégats par jour (secondes, et si tu l'acceptes : secondes par matière, par heure,
+  série de jours). Ce que tu masques n'est **jamais calculé ni envoyé**. CYlvain envoie environ 1 min après chaque
+  changement, et toutes les 15 min pendant que le chrono tourne.
+- Le serveur garde **une seule version** de tes jours par compte : n'utilise pas en même temps le vrai Cydera avec la
+  même adresse, sinon les deux s'écrasent. Dans Cydera, fais « Se déconnecter » du classement (pas « Supprimer »).
+
+### 3. Le widget de la barre du haut
+`gnome-extension/chrono-cydera@cytech.local` lit `state/<appareil>.json` et pilote l'appli : logo, ▶/⏸ et matière en
+cours dans la barre ; au clic, gros bouton play/pause, temps du jour, changement de matière, ouverture de l'appli et
+mode discret ; clic molette = start/pause direct.
+
+## Installation
+
+### PC (Ubuntu / GNOME)
+Il faut le Python du système avec `python3-gi`, `gir1.2-gtk-4.0` et `gir1.2-adw-1`.
+
+```bash
+git clone -b CYlvain https://github.com/theomaynadier/CYlvain.git ~/Code/chrono-cydera
+```
+
+```bash
+cd ~/Code/chrono-cydera && ./chrono-cydera
+```
+
+Lanceur et icône dans le menu des applications :
+
+```bash
+cp io.github.chronocydera.ChronoCydera.desktop ~/.local/share/applications/ && install -D assets/cylvain-256.png ~/.local/share/icons/hicolor/256x256/apps/io.github.chronocydera.ChronoCydera.png
+```
+
+Widget de la barre du haut (visible après une déconnexion / reconnexion) :
+
+```bash
+ln -sfn "$PWD/gnome-extension/chrono-cydera@cytech.local" ~/.local/share/gnome-shell/extensions/ && gnome-extensions enable chrono-cydera@cytech.local
+```
+
+Le lanceur et le widget supposent que le dépôt est dans `~/Code/chrono-cydera` (sinon, corrige `Exec=` dans le
+`.desktop` et `LAUNCHER` dans `extension.js`).
+
+### Android
+`android/build.sh` construit `android/build/chrono-cydera.apk` (Java pur, sans Gradle ; il faut le SDK dans
+`~/Android/Sdk`, build-tools 35.0.0, platform android-35). Au premier lancement, autorise « Accès à tous les fichiers ».
+
+### Inscription au classement en ligne de commande
+```bash
+python3 tools/classement_login.py
+```
+(identifiant et mot de passe ENT demandés au clavier ; `--env` lit `CYU_USER` / `CYU_PASS` dans `~/.cours_cyu.env`).
+
+## Utilisation
+
+- Menu des applications : **CYlvain** (clic droit : *Mode discret*, *Start / pause*).
+- Terminal : `chrono-cydera [--stealth | --normal | --toggle | --hide | --quit]`, et
+  `chrono-cydera --select <matière> <CM|TD|Annale> [--start]`. Une seule instance tourne : les commandes lui sont envoyées.
+- Raccourcis globaux GNOME conseillés (Paramètres > Clavier > Raccourcis personnalisés) : Super+Alt+Entrée
+  (`--toggle`), Super+Alt+T (`--stealth`), Super+Alt+H (`--hide`).
+- Dans l'appli : Entrée = start/pause, Espace = masquer les temps, `$` ou − = enlever des minutes, + = ajouter du
+  travail non chronométré (aujourd'hui, hier, avant-hier), F12 = mode discret, ² ou Ctrl+Q = quitter, Ctrl+R = recharger.
+- Mode discret : Entrée start/pause, Espace afficher les temps, Échap retour CM/TD/Annale, Suppr retour aux
+  catégories, `$` enlever, `+` ajouter, `²` quitter.
+- Fermer la fenêtre pendant un chrono le laisse tourner en arrière-plan.
 
 ## Cohabitation avec Chrono Semestre
-Les deux apps peuvent être installées et lancées en même temps : rien n'est partagé.
+Les deux applis peuvent être installées et lancées en même temps.
 
 | | Chrono Semestre | CYlvain |
 |---|---|---|
@@ -18,54 +154,21 @@ Les deux apps peuvent être installées et lancées en même temps : rien n'est 
 | Widget GNOME | `chrono-semestre@cytech.local` | `chrono-cydera@cytech.local` |
 | Android | `fr.cytech.chronosemestre` | `fr.cytech.chronocydera` |
 
-Au **premier lancement**, si `~/ChronoSemestre/CYlvain` n'existe pas, l'historique de `~/ChronoSemestre` (matières, sessions,
-config) est copié une seule fois. Ensuite, les deux dossiers vivent séparément. Pour refaire l'import, supprime
-`~/ChronoSemestre/CYlvain` (avec l'app fermée).
+Les données de CYlvain sont un **sous-dossier du partage Syncthing de Chrono Semestre** : rien à configurer, et
+Chrono Semestre l'ignore (il ne lit que ses propres `sessions/`, `state/`, `subjects-ops/` et `subjects.json`).
+Au premier lancement, si `~/ChronoSemestre/CYlvain` n'existe pas, l'historique de Chrono Semestre y est copié une
+seule fois ; ensuite les deux vivent séparément.
 
-## Classement (onglet Classement)
-- Inscription : ton adresse `prenom.nom@etu.cyu.fr`, puis le code reçu par mail (envoyé par le serveur de Cydera).
-- Envoi automatique : environ 1 min après chaque changement, et toutes les 15 min (le chrono en cours compte aussi).
-- Réglages « Ce que voient les autres » : mêmes options que dans Cydera, et tout ce qui est désactivé n'est jamais envoyé.
-- Le serveur garde une seule version de tes jours par compte : n'utilise pas en même temps le vrai Cydera avec la
-  même adresse, sinon les deux apps s'écrasent l'une l'autre.
-- Serveur : celui de Cydera par défaut. Pour en changer, ajoute `"classement": {"url": "…"}` dans `~/.config/chrono-cydera/config.json`.
-- `"classement": {"depuis": "AAAA-MM-JJ"}` dans la config : rien n'est envoyé avant ce jour (le serveur efface ce qu'il avait d'avant), les données locales ne bougent pas. Modifier avec l'app fermée, sinon elle réécrit sa config.
+## Réglages (`~/.config/chrono-cydera/config.json`)
+À modifier appli fermée (sinon elle réécrit sa config).
+- `"classement": {"depuis": "AAAA-MM-JJ"}` : rien n'est envoyé avant ce jour (le serveur efface ce qu'il avait d'avant ;
+  les données locales ne bougent pas).
+- `"classement": {"url": "…"}` : autre serveur de classement (https, ou http sur localhost pour les tests).
+- `"show_emblem": false` : cache le grand logo (aussi dans le menu ☰).
 
-## Lancer
-- Menu des applications : **CYlvain** (clic droit : *Mode discret*, *Start / pause*)
-- Terminal : `chrono-cydera [--stealth | --normal | --toggle | --hide | --quit]`
-  (une seule instance tourne, les commandes lui sont envoyées)
-- Raccourcis globaux GNOME (Paramètres > Clavier > Raccourcis personnalisés) :
-  - Super+Alt+Entrée : start/pause
-  - Super+Alt+T : mode discret
-  - Super+Alt+H : tout cacher (le chrono continue)
+Pour recopier dans CYlvain un jour fait sur le vrai Cydera (ouvre Cydera pour qu'il l'envoie, puis vite) :
+`python3 tools/import_cydera.py AAAA-MM-JJ`.
 
-## Modes
-- **Normal** : matières du semestre à gauche (clic sur CM/TD/Annale = start, re-clic = pause), gros chrono à droite, onglet **Stats**.
-- **Discret** (F12) : fausse fenêtre de terminal avec les menus et les touches de l'ancien script.
-  - Entrée : start/pause
-  - Espace : afficher/cacher les temps
-  - Échap : retour CM/TD/Annale
-  - Suppr : retour aux catégories
-  - `$` : enlever des minutes
-  - `+` : ajouter du travail non traqué (mode normal : aussi hier ou avant-hier)
-  - `²` : quitter
-- Fermer la fenêtre pendant un chrono : il continue en arrière-plan (`--normal`/`--stealth` pour la ramener).
-
-## Widget barre du haut (extension GNOME)
-`gnome-extension/chrono-cydera@cytech.local`, lié dans `~/.local/share/gnome-shell/extensions/`.
-Il faut se déconnecter puis se reconnecter une fois pour qu'il apparaisse (Wayland).
-- Barre : icône ▶/⏸ et matière en cours. Le temps est optionnel, et tout peut être masqué pour rester discret.
-- Clic : gros bouton play/pause en haut, puis la matière, le temps du jour et le total du jour, puis le changement de matière par catégorie, l'ouverture de l'app et le mode discret.
-- Clic molette sur l'icône : start/pause direct.
-- Commande associée : `chrono-cydera --select <matière> <CM|TD|Annale> [--start]`
-
-## Données : `~/ChronoSemestre/CYlvain` (sous-dossier du partage Syncthing de Chrono Semestre, que Chrono Semestre ignore)
-- `subjects.json` : semestres > catégories > matières, modifiable via le menu ☰ puis *Recharger* (Ctrl+R)
-- `sessions/<appareil>.csv` : chaque appareil n'écrit que son fichier, et l'app fusionne tous les fichiers
-- `sessions/legacy-pc.csv` : copie importée de l'ancien CSV (`tools/import_legacy.py`, ré-exécutable)
-- `state/<appareil>.json` : chrono en cours, avec checkpoint toutes les 10 s pour reprendre après un crash. Servira aux widgets.
-
-## Suite prévue
-- APK Android (Kotlin) qui lit et écrit le même format dans le dossier Syncthing du téléphone, avec un widget d'écran d'accueil
-- Widget dans la barre GNOME (extension) qui lit `state/*.json`
+## Pour les curieux
+- Le fonctionnement interne détaillé est dans [CLAUDE.md](CLAUDE.md) et [docs/SYNC.md](docs/SYNC.md).
+- Quelques micro easter eggs se cachent dans l'interface. ✦
