@@ -29,6 +29,7 @@ config) est copié une seule fois. Ensuite, les deux dossiers vivent séparémen
 - Le serveur garde une seule version de tes jours par compte : n'utilise pas en même temps le vrai Cydera avec la
   même adresse, sinon les deux apps s'écrasent l'une l'autre.
 - Serveur : celui de Cydera par défaut. Pour en changer, ajoute `"classement": {"url": "…"}` dans `~/.config/chrono-cydera/config.json`.
+- `"classement": {"depuis": "AAAA-MM-JJ"}` dans la config : rien n'est envoyé avant ce jour (le serveur efface ce qu'il avait d'avant), les données locales ne bougent pas. Modifier avec l'app fermée, sinon elle réécrit sa config.
 
 ## Lancer
 - Menu des applications : **CYlvain** (clic droit : *Mode discret*, *Start / pause*)
