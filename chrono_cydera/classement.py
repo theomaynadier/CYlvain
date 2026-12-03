@@ -40,6 +40,15 @@ def set_privacy(store, p: dict) -> None:
     store.save_config()
 
 
+def depuis(store) -> date | None:
+    """Premier jour envoyé au serveur (`classement.depuis` de config.json, AAAA-MM-JJ). Les jours d'avant
+    restent dans l'app, mais ne sont plus envoyés : le serveur les efface au prochain envoi."""
+    try:
+        return date.fromisoformat(store.config.get("classement", {}).get("depuis", ""))
+    except (TypeError, ValueError):
+        return None
+
+
 def server_url(store) -> str:
     return (store.config.get("classement", {}).get("url") or DEFAULT_URL).strip().rstrip("/")
 
@@ -101,7 +110,7 @@ def _add_hours(hours: list, a: datetime, b: datetime) -> None:
         t = nxt
 
 
-def streak(sessions, day: date) -> int:
+def streak(sessions, day: date, since: date | None = None) -> int:
     per_day: dict[date, int] = {}
     for s in sessions:
         if s.kind == "work":
@@ -112,17 +121,20 @@ def streak(sessions, day: date) -> int:
     worked = lambda d: per_day.get(d, 0) > 0  # noqa: E731
     d = day if worked(day) else day - timedelta(days=1)
     n = 0
-    while worked(d):
+    while worked(d) and (since is None or d >= since):
         n += 1
         d -= timedelta(days=1)
     return n
 
 
-def build(sessions, today: date, p: dict) -> dict:
-    """Agrégats des KEEP_DAYS derniers jours, filtrés par `p`. Vide si l'élève ne participe pas."""
+def build(sessions, today: date, p: dict, since: date | None = None) -> dict:
+    """Agrégats des KEEP_DAYS derniers jours (et pas avant `since`), filtrés par `p`. Vide si l'élève ne participe pas."""
     if not p["participe"]:
         return {"days": []}
     lo = today - timedelta(days=KEEP_DAYS)
+    if since and since > lo:
+        lo = since
+        sessions = [s for s in sessions if s.end.date() >= since]   # la série ne remonte pas avant non plus
     days: dict[date, dict] = {}
 
     def entry(d: date):
@@ -162,7 +174,7 @@ def build(sessions, today: date, p: dict) -> dict:
             out.append(e)
     payload = {"days": out}
     if p["serie"]:
-        payload["streak"] = streak(sessions, today)
+        payload["streak"] = streak(sessions, today, since)
     return payload
 
 

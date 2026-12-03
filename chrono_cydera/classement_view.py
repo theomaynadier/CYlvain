@@ -302,7 +302,7 @@ class ClassementView(Gtk.Box):
         self._pushing = True
         p = cl.privacy(self.store)
         prenom, nom = cl.noms(self.compte)
-        body = cl.push_body(cl.nom_affiche(prenom, nom, p), p, cl.build(self._sessions(), date.today(), p))
+        body = cl.push_body(cl.nom_affiche(prenom, nom, p), p, cl.build(self._sessions(), date.today(), p, cl.depuis(self.store)))
         url, token, sig = cl.server_url(self.store), self.compte["token"], self.store.data_signature()
 
         def done(_r, err):
