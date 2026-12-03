@@ -99,6 +99,7 @@ class MainWindow(Adw.ApplicationWindow):
                                  tooltip_text="Mode discret (F12)", action_name="app.stealth")
         menu = Gio.Menu()
         menu.append("Masquer / afficher les temps (Espace)", "win.hide-times")
+        menu.append("Afficher le grand logo", "win.show-emblem")
         menu.append("Modifier les matières…", "app.edit-subjects")
         menu.append("Recharger les données", "app.reload")
         menu.append("Ouvrir le dossier des données", "app.open-data")
@@ -107,6 +108,11 @@ class MainWindow(Adw.ApplicationWindow):
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu))
         header.pack_end(stealth_btn)
 
+        # Grand logo au-dessus du chrono : case à cocher du menu, retenue dans config.json
+        show = app.store.config.get("show_emblem", True)
+        emb = Gio.SimpleAction.new_stateful("show-emblem", None, GLib.Variant.new_boolean(show))
+        emb.connect("change-state", self._on_emblem)
+        self.add_action(emb)
         act = Gio.SimpleAction.new("hide-times", None)
         act.connect("activate", lambda *_: self.toggle_hidden())
         self.add_action(act)
@@ -157,8 +163,10 @@ class MainWindow(Adw.ApplicationWindow):
                       valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, margin_start=24, margin_end=24)
         emblem = Path(__file__).resolve().parent.parent / "assets" / "cylvain-emblem.png"
         if emblem.exists():
-            box.append(Gtk.Picture(file=Gio.File.new_for_path(str(emblem)), can_shrink=True,
-                                   content_fit=Gtk.ContentFit.CONTAIN, height_request=120, margin_bottom=6))
+            self.emblem = Gtk.Picture(file=Gio.File.new_for_path(str(emblem)), can_shrink=True,
+                                      content_fit=Gtk.ContentFit.CONTAIN, height_request=120, margin_bottom=6,
+                                      visible=self.app.store.config.get("show_emblem", True))
+            box.append(self.emblem)
         self.cat_lbl = Gtk.Label(css_classes=["dim-label", "caption-heading"])
         self.subj_lbl = Gtk.Label(css_classes=["subject-title"])
         self.time_lbl = Gtk.Label(label="00:00:00", css_classes=["big-time"])
@@ -315,6 +323,13 @@ class MainWindow(Adw.ApplicationWindow):
         self.t.reload()          # recalcule les totaux du jour sans la session supprimée
         self.t.publish_state()
         self.update()
+
+    def _on_emblem(self, action, value):
+        action.set_state(value)
+        self.app.store.config["show_emblem"] = value.get_boolean()
+        self.app.store.save_config()
+        if getattr(self, "emblem", None):
+            self.emblem.set_visible(value.get_boolean())
 
     def toggle_hidden(self):
         self.hidden = not self.hidden
