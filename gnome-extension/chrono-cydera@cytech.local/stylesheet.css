@@ -1,12 +1,12 @@
 .chrono-panel { spacing: 4px; }
 .chrono-label { font-feature-settings: "tnum"; }
-.chrono-running { color: #57e389; }
+.chrono-running { color: #f0cd6e; }
 .chrono-card { spacing: 4px; padding: 6px 12px; min-width: 240px; }
 .chrono-play { border-radius: 999px; width: 56px; height: 56px; margin-bottom: 6px;
                background-color: rgba(255,255,255,0.10); }
 .chrono-play:hover { background-color: rgba(255,255,255,0.18); }
-.chrono-play.running { background-color: #3584e4; color: #ffffff; }
-.chrono-play.running:hover { background-color: #4a90e8; }
-.chrono-subject { font-weight: bold; font-size: 1.15em; }
-.chrono-time { font-size: 1.9em; font-weight: 300; font-feature-settings: "tnum"; }
+.chrono-play.running { background-color: #d9a93b; color: #1a1305; }
+.chrono-play.running:hover { background-color: #f0cd6e; }
+.chrono-subject { font-family: 'EB Garamond', serif; font-weight: 600; font-size: 1.3em; }
+.chrono-time { font-family: 'EB Garamond', serif; color: #f3ead6; font-size: 2.1em; font-weight: 300; font-feature-settings: "tnum"; }
 .chrono-info { font-size: 0.85em; color: rgba(255,255,255,0.65); }

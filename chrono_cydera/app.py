@@ -26,21 +26,50 @@ from .store import Store  # noqa: E402
 
 APP_ID = os.environ.get("CHRONO_CYDERA_APP_ID", "io.github.chronocydera.ChronoCydera")
 
-CSS = b"""
-/* Accent bleu (Chrono Semestre est orange) : on distingue les deux apps d'un coup d'oeil. */
-@define-color accent_bg_color #3584e4;
-@define-color accent_fg_color #ffffff;
-@define-color accent_color #78aeed;
-.big-time { font-size: 64pt; font-weight: 300; font-feature-settings: "tnum"; }
-.big-time.running { color: @accent_color; }
+CSS = """
+/* D.A. « Christ cosmique » : nuit profonde, or et ivoire du logo, halo doré, titres en Garamond.
+   (Chrono Semestre est orange sur gris : impossible de confondre les deux apps.) */
+@define-color accent_bg_color #d9a93b;
+@define-color accent_fg_color #1a1305;
+@define-color accent_color #f0cd6e;
+@define-color window_bg_color #0b0a12;
+@define-color window_fg_color #f3ead6;
+@define-color view_bg_color #0e0d17;
+@define-color view_fg_color #f3ead6;
+@define-color headerbar_bg_color #0e0d17;
+@define-color headerbar_fg_color #f3ead6;
+@define-color headerbar_border_color #2a2416;
+@define-color card_bg_color #17151f;
+@define-color card_fg_color #f3ead6;
+@define-color popover_bg_color #17151f;
+@define-color dialog_bg_color #17151f;
+@define-color success_color #f0cd6e;
+window.background {
+  background-image: radial-gradient(circle at 78% -8%, alpha(#f0cd6e, 0.13), transparent 42%),
+                    radial-gradient(circle at 8% 108%, alpha(#7f6bd6, 0.10), transparent 40%);
+}
+.boxed-list, .card { border: 1px solid alpha(#f0cd6e, 0.10); }
+.big-time { font-family: "EB Garamond", serif; font-size: 72pt; font-weight: 400;
+            font-feature-settings: "lnum", "tnum"; color: #f3ead6; }
+.big-time.running { color: @accent_color; text-shadow: 0 0 18px alpha(#f0cd6e, 0.45); }
+.big-time.onze { text-shadow: 0 0 28px alpha(#ffffff, 0.9); }
 .time-chip { font-feature-settings: "tnum"; min-width: 96px; }
-.subject-title { font-size: 20pt; font-weight: 700; }
+.subject-title { font-family: "EB Garamond", serif; font-size: 26pt; font-weight: 600; letter-spacing: 1px; }
+preferencesgroup > box > box > label.title,
+.heading { letter-spacing: 0.5px; }
 .summary-time { font-feature-settings: "tnum"; }
 .status-dot { font-size: 14pt; }
-.status-dot.running { color: @success_color; }
-"""
+.status-dot.running { color: @accent_color; }
+.cosmos { font-family: "EB Garamond", serif; font-style: italic; font-size: 10pt; color: alpha(#f3ead6, 0.28); }
+""".encode()
 
 HIDDEN = "••:••:••"
+
+# Murmures du cosmos : une phrase par jour de la semaine, presque invisible sous le chrono.
+MURMURES = ["Chaque minute est une étoile.", "La lumière récompense la constance.",
+            "Le cosmos voit tes révisions.", "Même les galaxies ont commencé par un TD.",
+            "Un chapitre après l'autre, comme les planètes.", "Que la paix soit sur tes partiels.",
+            "Le Grand Monarque révise aussi le dimanche."]
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -161,7 +190,10 @@ class MainWindow(Adw.ApplicationWindow):
         box.append(self.recovered_lbl)
         if self.t.recovered_sec:
             self.recovered_lbl.set_text(
-                f"{fmt_short(self.t.recovered_sec)} récupérées d'une session interrompue.")
+                f"{fmt_short(self.t.recovered_sec)} récupérées d'une session interrompue. "
+                "Rien ne se perd dans le cosmos.")
+        from datetime import date
+        box.append(Gtk.Label(label=f"✦ {MURMURES[date.today().weekday()]}", css_classes=["cosmos"], margin_top=18))
         return box
 
     # ---------- liste des matières ----------
@@ -234,6 +266,10 @@ class MainWindow(Adw.ApplicationWindow):
             self.sum_rows["subj"][1].set_text("—")
             self.sum_rows["cat"][1].set_text("—")
         self.sum_rows["all"][1].set_text(self._time(t.today_total()))
+        self.sum_rows["all"][0].set_title("Total du jour ✦" if t.today_total() >= 7 * 3600 else "Total du jour")
+        cur = t.current()
+        onze = t.running and not self.hidden and cur % 3600 // 60 == 11 and cur % 60 == 11   # xx:11:11
+        (self.time_lbl.add_css_class if onze else self.time_lbl.remove_css_class)("onze")
         self.time_lbl.set_text(self._time(t.current()))
         (self.time_lbl.add_css_class if t.running else self.time_lbl.remove_css_class)("running")
         (self.state_lbl.add_css_class if t.running else self.state_lbl.remove_css_class)("running")
@@ -486,7 +522,8 @@ class ChronoApp(Adw.Application):
             "Ctrl+R : recharger les données\n\n"
             "Fermer la fenêtre pendant un chrono le laisse tourner en arrière-plan.\n\n"
             "Commandes (pour les raccourcis globaux GNOME) :\n"
-            "chrono-cydera --toggle | --stealth | --normal | --hide | --quit"))
+            "chrono-cydera --toggle | --stealth | --normal | --hide | --quit\n\n"
+            "✦ La lumière veille sur tes révisions."))
         dlg.add_response("ok", "OK")
         dlg.present(self.get_active_window())
 

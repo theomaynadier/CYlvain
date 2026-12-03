@@ -31,16 +31,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Le style GTK4 / libadwaita sombre (accent bleu, pour ne pas confondre avec Chrono Semestre) de l'app PC, refait à la main :
+ * Le style GTK4 / libadwaita sombre (D.A. cosmique : nuit, or et ivoire du logo CYlvain) de l'app PC, refait à la main :
  * mêmes couleurs, police Ubuntu Sans, boxed-list, ActionRow, PreferencesGroup, AlertDialog, Toast, DropDown.
  */
 final class Adw {
     // couleurs relevées sur les captures de l'app PC
-    static final int BG = 0xFF2C2C2C, CARD = 0xFF3D3D3D, SEP = 0xFF333333, BTN = 0xFF424242, BTN_ON = 0xFF696969,
-            DIALOG = 0xFF383838, POPOVER = 0xFF383838, FG = 0xFFFFFFFF, DIM = 0xFF9A9A9A,
-            ACCENT = 0xFF3584E4, ACCENT_FG = 0xFF78AEED, ACCENT_BG = 0xFF3A4556,
-            SUCCESS = 0xFF57E389, ERROR = 0xFFFF7B63, TOAST = 0xFF4A4A4A,
-            BLUE = 0xFF3584E4, ORANGE = 0xFFE66100, PURPLE = 0xFF9141AC, GREEN = 0xFF2EC27E;
+    static final int BG = 0xFF0B0A12, CARD = 0xFF17151F, SEP = 0xFF2A2416, BTN = 0xFF221F2C, BTN_ON = 0xFF3A3448,
+            DIALOG = 0xFF17151F, POPOVER = 0xFF17151F, FG = 0xFFF3EAD6, DIM = 0xFF9A9A9A,
+            ACCENT = 0xFFD9A93B, ACCENT_FG = 0xFFF0CD6E, ACCENT_BG = 0xFF3A3220,
+            SUCCESS = 0xFFF0CD6E, ERROR = 0xFFFF7B63, TOAST = 0xFF4A4A4A,
+            BLUE = 0xFFD9A93B, ORANGE = 0xFF7FB2E5, PURPLE = 0xFFA58BE0, GREEN = 0xFF7FB2E5;  // or, céleste, violet cosmique
 
     private static final Map<String, Typeface> FONTS = new HashMap<>();
     private static Context app;

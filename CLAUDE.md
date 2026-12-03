@@ -8,6 +8,10 @@ package Android). Voir le tableau du README.
 - Test sans le vrai serveur : `node --experimental-strip-types test/dev-server.ts 8799` dans `~/Code/cydera/server`
   (`GET /__last_code` donne le code), et `"classement": {"url": "http://127.0.0.1:8799"}` dans la config.
 - `store.import_chrono_semestre()` : copie unique de `~/ChronoSemestre` au premier lancement.
+- **D.A. « Christ cosmique »** (remplace l'accent orange du guide d'origine) : nuit `#0b0a12`, or `#d9a93b`/`#f0cd6e`, ivoire `#f3ead6`,
+  halo doré, titres et chrono en EB Garamond (CSS dans `app.py`, `Adw.java`, `stylesheet.css` du widget). Graphiques : CM or, TD céleste `#7fb2e5`, Annale violet `#a58be0`.
+  Micro easter eggs : murmure du jour sous le chrono (`MURMURES`), lueur à xx:11:11, « ✦ » à 7 h/jour et 1er du classement, fin de l'aide.
+  Le mode discret n'a volontairement aucun clin d'œil.
 
 Ce qui suit est le guide d'origine de Chrono Semestre (noms déjà adaptés).
 

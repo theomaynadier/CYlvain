@@ -11,11 +11,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk  # noqa: E402
 
-BLUE = (0x35 / 255, 0x84 / 255, 0xE4 / 255)
-ORANGE = (0xE6 / 255, 0x61 / 255, 0x00 / 255)
-PURPLE = (0x91 / 255, 0x41 / 255, 0xAC / 255)
-CAT_COLORS = {"Info": BLUE, "Math": (0x2E / 255, 0xC2 / 255, 0x7E / 255),
-              "Autres": (0x91 / 255, 0x41 / 255, 0xAC / 255)}
+BLUE = (0xD9 / 255, 0xA9 / 255, 0x3B / 255)    # or (nom gardé : utilisé partout)
+ORANGE = (0x7F / 255, 0xB2 / 255, 0xE5 / 255)  # bleu céleste
+PURPLE = (0xA5 / 255, 0x8B / 255, 0xE0 / 255)  # violet cosmique
+CAT_COLORS = {"Info": BLUE, "Math": (0x7F / 255, 0xB2 / 255, 0xE5 / 255),
+              "Autres": (0xA5 / 255, 0x8B / 255, 0xE0 / 255)}
 FALLBACK = (0.5, 0.5, 0.55)
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
           "septembre", "octobre", "novembre", "décembre"]
@@ -303,9 +303,9 @@ class StatsView(Gtk.Box):
         self.cats = HBars()
         self.subs = HBars()
         legend = Gtk.Label(xalign=0, use_markup=True, css_classes=["caption"],
-                           label='<span foreground="#3584e4">■</span> CM   '
-                                 '<span foreground="#e66100">■</span> TD   '
-                                 '<span foreground="#9141ac">■</span> Annale')
+                           label='<span foreground="#d9a93b">■</span> CM   '
+                                 '<span foreground="#7fb2e5">■</span> TD   '
+                                 '<span foreground="#a58be0">■</span> Annale')
         col.append(self.daily_title)
         col.append(self._card(self.daily))
         col.append(self._head("Profil horaire (0–23 h)"))

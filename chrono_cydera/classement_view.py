@@ -6,6 +6,7 @@ Les appels réseau tournent dans un fil à part ; le résultat revient au fil GT
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 import time
 from datetime import date, datetime
 
@@ -13,7 +14,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from . import classement as cl  # noqa: E402
 from .engine import fmt_short  # noqa: E402
@@ -63,6 +64,9 @@ class ClassementView(Gtk.Box):
                               description="Tes amis sur Cydera verront ton temps de révision. Connecte-toi avec "
                                           "ton identifiant ENT, comme dans Cydera : le mot de passe sert juste à "
                                           "prouver que la boîte CY est à toi, il n'est pas gardé.")
+        logo = Path(__file__).resolve().parent.parent / "assets" / "cylvain-256.png"
+        if logo.exists():
+            page.set_paintable(Gdk.Texture.new_from_filename(str(logo)))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER,
                       width_request=360)
         grp = Adw.PreferencesGroup()
@@ -262,14 +266,14 @@ class ClassementView(Gtk.Box):
         self.range_lbl.set_text(f"Du {r.get('from', '')} au {r.get('to', '')}")
         entries = r.get("entries", [])
         if not entries:
-            self.board.append(Adw.ActionRow(title="Personne n'a encore de temps sur cette période"))
+            self.board.append(Adw.ActionRow(title="Le cosmos est encore silencieux sur cette période"))
         me = self.compte.get("id") if self.compte else None
         for i, e in enumerate(entries, 1):
             name = e.get("name", "?") + ("  ✓" if e.get("verified") else "")
             row = Adw.ActionRow(title=f"{i}.  {name}")
             if e.get("id") == me:
                 row.add_css_class("accent")
-                row.set_subtitle("toi")
+                row.set_subtitle("toi ✦" if i == 1 else "toi")
             row.add_suffix(Gtk.Label(label=fmt_short(int(e.get("secs", 0))), css_classes=["heading"]))
             self.board.append(row)
 
