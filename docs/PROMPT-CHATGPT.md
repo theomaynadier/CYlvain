@@ -19,7 +19,7 @@ comme si j'utilisais Cydera. Résultat : une nouvelle appli, **CYlvain**.
 
 ## 2. Ce qu'est CYlvain
 
-- Dossier : `~/Code/chrono-cydera` (dépôt git local, branche `main`, pas de remote). Copie de Chrono Semestre (historique git gardé).
+- Dossier : `~/Code/chrono-cydera` (branche locale `main` → GitHub `theomaynadier/CYlvain`, branche `CYlvain`, voir §8). Copie de Chrono Semestre (historique git gardé).
 - Garde : chrono, widget GNOME, onglet Stats, onglet Journal, mode discret (faux terminal piloté au clavier), appli Android.
 - Ajoute : un onglet **Classement** qui envoie mes temps au serveur de Cydera et affiche le classement.
 - Tout le reste de Cydera (EDT, mails, resto, Moodle, notes, synchro P2P) n'est pas repris.
@@ -150,12 +150,44 @@ sessions d'Algo depuis des captures de Cydera (44 min CM, 39 min TD, retrait 7 m
 - Tests Android/Python : `bash android/test/run.sh` (passent).
 - Le widget GNOME ne se recharge qu'après une déconnexion / reconnexion (Wayland).
 
-## 8. État actuel et reste à faire
+## 8. État actuel (3 décembre 2026, ~3 h du matin)
 
-- Tout est commité. L'appli tourne, je suis connecté, le classement de la semaine montre mon temps.
-- APK reconstruit. Les données sont dans le sous-dossier `CYlvain/` du partage Syncthing ChronoSemestre (rien à configurer). Pas encore fait :
-  côté téléphone, régler le conflit avec Cydera sur le téléphone (se déconnecter du classement là-bas).
-- Le widget n'a pas encore été vu dans la vraie barre (il faut se reconnecter).
+### Données et synchro PC ⇄ téléphone
+- Les données de CYlvain sont dans **`~/ChronoSemestre/CYlvain/`** (téléphone : `/storage/emulated/0/ChronoSemestre/CYlvain`) :
+  un sous-dossier du partage Syncthing de Chrono Semestre, déjà en place entre mon PC et mon téléphone, donc rien à
+  configurer. Chrono Semestre ne lit que ses propres `sessions/`, `state/`, `subjects-ops/` et `subjects.json` : il
+  ignore ce sous-dossier (vérifié : il trouve toujours ses 1 584 sessions ; CYlvain en trouve 1 593 avec l'import Cydera).
+- APK reconstruit (`android/build/chrono-cydera.apk`, package `fr.cytech.chronocydera`, nom « CYlvain », icône = logo
+  sur fond nuit, palette or/nuit). Signé avec une **nouvelle clé** dans `android/signing/` (ignorée par git, à
+  sauvegarder : sans elle, pas de mise à jour sans désinstaller). Pas encore installé sur le téléphone.
+
+### GitHub
+- Je n'ai qu'un accès en lecture à `BerretMan/CYdera` (dépôt public de mes potes). J'ai donc **forké** le dépôt sur
+  mon compte et renommé le fork **`theomaynadier/CYlvain`** : https://github.com/theomaynadier/CYlvain
+  - Description : « Bro veut bosser, pas freeze son pc h24 ».
+  - Branche **`CYlvain`** (branche par défaut) = tout mon projet. Ma branche locale `main` suit `origin/CYlvain`.
+  - Les branches de Cydera (`main`, etc.) restent dans le fork, inchangées.
+  - La branche n'a aucun historique commun avec Cydera (c'est l'historique de Chrono Semestre) : une pull request est
+    impossible, elle ne fusionnera jamais dans leur `main`.
+- Pour être sûr que mes potes le voient, j'ai publié une **issue troll** sur leur dépôt :
+  [BerretMan/CYdera#13](https://github.com/BerretMan/CYdera/issues/13), titre « ✦ JE VOUS ANNONCE CYLVAIN ».
+  Écrite dans le style prophétique de Sylvain Durif (le « Christ cosmique », « Grand Monarque », apparu au pic de
+  Bugarach en 2012, l'histoire du vaisseau doré de 300 m, la « hallucination collective ») : une vision au pied du
+  Bugarach m'annonce que Cydera fait geler mon PC, alors je crée CYlvain qui compte mes heures, les envoie dans LEUR
+  classement et ne freeze jamais ; « si vous voyez Theo M. monter, ce n'est pas une hallucination collective, c'est
+  le réveil des consciences », signé « Le Grand Monarque du chrono ». C'est de l'imitation de style, pas de vraies
+  citations. Le propriétaire et les abonnés du dépôt ont été notifiés.
+
+### Classement
+- Connecté au compte qui existait déjà pour mon adresse (repris grâce à la preuve Zimbra), affiché « Theo M. ».
+- Envoi seulement à partir du 2 décembre 2026 (option `depuis`). Sur le serveur : 2/12 = 4 643 s, 3/12 = 63 s.
+- Classement de la semaine au dernier contrôle : Virgile C. 4 h 28, Lucas S. 2 h 38, Theo M. 1 h 18.
+
+### Reste à faire
+- Sur le téléphone : installer l'APK, autoriser « Accès à tous les fichiers », vérifier que `CYlvain/` arrive par Syncthing.
+- Régler le conflit avec Cydera sur mon téléphone (« Se déconnecter » du classement là-bas, surtout pas « Supprimer »).
+- Le widget GNOME n'a pas encore été vu dans la vraie barre (il faut se déconnecter / reconnecter).
+- Voir comment mes potes réagissent à l'issue #13.
 
 ## 9. Règles de travail à respecter
 
