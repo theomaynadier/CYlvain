@@ -2,7 +2,7 @@
 Name=CYlvain
 Comment=Tracker de temps de travail par matière
 Exec=/home/cytech/Code/chrono-cydera/chrono-cydera
-Icon=alarm
+Icon=io.github.chronocydera.ChronoCydera
 Terminal=false
 Type=Application
 Categories=Utility;Education;

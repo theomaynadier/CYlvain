@@ -48,6 +48,12 @@ export default class ChronoCyderaWidget extends Extension {
         const box = new St.BoxLayout({style_class: 'chrono-panel', y_align: Clutter.ActorAlign.CENTER});
         this._icon = new St.Icon({icon_name: 'media-playback-start-symbolic', style_class: 'system-status-icon'});
         this._label = new St.Label({text: '', y_align: Clutter.ActorAlign.CENTER, style_class: 'chrono-label'});
+        // Logo CYlvain devant l'icône d'état (distingue ce widget de celui de Chrono Semestre)
+        const logo = new St.Icon({
+            gicon: Gio.FileIcon.new(this.dir.get_child('cylvain-panel.png')),
+            style_class: 'system-status-icon cylvain-logo',
+        });
+        box.add_child(logo);
         box.add_child(this._icon);
         box.add_child(this._label);
         this._button.add_child(box);

@@ -1,6 +1,7 @@
 # CYlvain
 
 Nom technique (dossiers, commande, identifiants) : `chrono-cydera`.
+Logo : `assets/cylvain-logo.png` (icône installée dans `~/.local/share/icons/hicolor/256x256/apps/io.github.chronocydera.ChronoCydera.png`), version barre du haut : `gnome-extension/chrono-cydera@cytech.local/cylvain-panel.png`.
 
 Copie de **Chrono Semestre** (même architecture, mêmes onglets, même widget) avec en plus un onglet
 **Classement** : tes temps sont envoyés au serveur de classement de **Cydera**, donc les autres élèves te voient
