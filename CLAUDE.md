@@ -45,7 +45,7 @@ Chrono de travail par matière pour un semestre universitaire. Hiérarchie : sem
 | `android/src/.../data/` | Couche données Android, portage 1:1 de `store.py` et `engine.py`. Bon modèle pour Rust. |
 | `android/test/` | Tests JVM de la couche données sur des fixtures générées par le vrai `store.py` (`gen_fixtures.py`). `run.sh` les lance. |
 
-## Format des données (dossier `~/ChronoCydera`, synchronisé par Syncthing)
+## Format des données (dossier `~/ChronoSemestre/CYlvain`, synchronisé par Syncthing)
 Règle d'or : **un fichier = un seul appareil qui écrit dedans**. C'est pour ça que Syncthing ne peut jamais créer de conflit.
 - `subjects.json` : arbre de base. Il n'est écrit que s'il n'existe pas encore, puis il est lu seulement.
 - `subjects-ops/<device>.jsonl` : modifications de l'arbre (add/remove subject, add category/semester, set_parts).

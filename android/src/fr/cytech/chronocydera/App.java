@@ -13,7 +13,7 @@ import java.io.File;
 
 /** Contient le Store et le Tracker uniques du processus (partagés par l'activité et le service). */
 public class App extends Application {
-    public static final String DEFAULT_DIR = "/storage/emulated/0/ChronoCydera";
+    public static final String DEFAULT_DIR = "/storage/emulated/0/ChronoSemestre/CYlvain";
     private static App inst;
     private Store store;
     private Tracker tracker;

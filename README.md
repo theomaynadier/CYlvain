@@ -12,15 +12,15 @@ Les deux apps peuvent être installées et lancées en même temps : rien n'est 
 
 | | Chrono Semestre | CYlvain |
 |---|---|---|
-| Données | `~/ChronoSemestre` | `~/ChronoCydera` |
+| Données | `~/ChronoSemestre` | `~/ChronoSemestre/CYlvain` |
 | Config | `~/.config/chrono-semestre/` | `~/.config/chrono-cydera/` |
 | Instance unique (app id) | `io.github.chronosemestre.ChronoSemestre` | `io.github.chronocydera.ChronoCydera` |
 | Widget GNOME | `chrono-semestre@cytech.local` | `chrono-cydera@cytech.local` |
 | Android | `fr.cytech.chronosemestre` | `fr.cytech.chronocydera` |
 
-Au **premier lancement**, si `~/ChronoCydera` n'existe pas, l'historique de `~/ChronoSemestre` (matières, sessions,
+Au **premier lancement**, si `~/ChronoSemestre/CYlvain` n'existe pas, l'historique de `~/ChronoSemestre` (matières, sessions,
 config) est copié une seule fois. Ensuite, les deux dossiers vivent séparément. Pour refaire l'import, supprime
-`~/ChronoCydera` (avec l'app fermée).
+`~/ChronoSemestre/CYlvain` (avec l'app fermée).
 
 ## Classement (onglet Classement)
 - Inscription : ton adresse `prenom.nom@etu.cyu.fr`, puis le code reçu par mail (envoyé par le serveur de Cydera).
@@ -60,7 +60,7 @@ Il faut se déconnecter puis se reconnecter une fois pour qu'il apparaisse (Wayl
 - Clic molette sur l'icône : start/pause direct.
 - Commande associée : `chrono-cydera --select <matière> <CM|TD|Annale> [--start]`
 
-## Données : `~/ChronoCydera` (dossier à partager avec Syncthing)
+## Données : `~/ChronoSemestre/CYlvain` (sous-dossier du partage Syncthing de Chrono Semestre, que Chrono Semestre ignore)
 - `subjects.json` : semestres > catégories > matières, modifiable via le menu ☰ puis *Recharger* (Ctrl+R)
 - `sessions/<appareil>.csv` : chaque appareil n'écrit que son fichier, et l'app fusionne tous les fichiers
 - `sessions/legacy-pc.csv` : copie importée de l'ancien CSV (`tools/import_legacy.py`, ré-exécutable)

@@ -1,5 +1,5 @@
 // CYlvain — widget de la barre du haut.
-// Lit ~/ChronoCydera/state/<appareil>.json (écrit par l'app) et pilote l'app
+// Lit ~/ChronoSemestre/CYlvain/state/<appareil>.json (écrit par l'app) et pilote l'app
 // avec `chrono-cydera --toggle / --select / --normal / --stealth`.
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
@@ -11,7 +11,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 const HOME = GLib.get_home_dir();
-const DATA_DIR = `${HOME}/ChronoCydera`;
+const DATA_DIR = `${HOME}/ChronoSemestre/CYlvain`;
 const APP_CFG = `${HOME}/.config/chrono-cydera/config.json`;
 const WIDGET_CFG = `${HOME}/.config/chrono-cydera/widget.json`;
 const LAUNCHER = `${HOME}/Code/chrono-cydera/chrono-cydera`;

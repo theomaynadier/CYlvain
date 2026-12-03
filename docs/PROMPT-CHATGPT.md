@@ -29,7 +29,7 @@ comme si j'utilisais Cydera. Résultat : une nouvelle appli, **CYlvain**.
 
 | | Chrono Semestre | CYlvain |
 |---|---|---|
-| Données | `~/ChronoSemestre` | `~/ChronoCydera` |
+| Données | `~/ChronoSemestre` | `~/ChronoSemestre/CYlvain` |
 | Config | `~/.config/chrono-semestre/` | `~/.config/chrono-cydera/` |
 | Instance unique (app id GTK) | `io.github.chronosemestre.ChronoSemestre` | `io.github.chronocydera.ChronoCydera` |
 | Widget GNOME (UUID) | `chrono-semestre@cytech.local` | `chrono-cydera@cytech.local` |
@@ -37,7 +37,7 @@ comme si j'utilisais Cydera. Résultat : une nouvelle appli, **CYlvain**.
 | Module Python | `chrono_semestre` | `chrono_cydera` |
 | Variables d'env | `CHRONO_DATA_DIR`, `CHRONO_APP_ID` | `CHRONO_CYDERA_DATA_DIR`, `CHRONO_CYDERA_APP_ID` |
 
-Au **premier lancement**, si `~/ChronoCydera` n'existe pas, `store.import_chrono_semestre()` y copie une seule fois
+Au **premier lancement**, si `~/ChronoSemestre/CYlvain` n'existe pas, `store.import_chrono_semestre()` y copie une seule fois
 l'historique de `~/ChronoSemestre` (subjects.json, subjects-ops/, sessions/, et la config), sans `state/` (pour ne pas
 reprendre un chrono en cours). Copie dans un dossier temporaire puis renommage atomique. Ensuite les deux dossiers vivent séparément.
 
@@ -102,7 +102,7 @@ Mon Cydera Android est connecté au **même compte**. Comme `PUT /me` remplace t
 l'autre. Solution conseillée : « Se déconnecter » du classement dans Cydera (pas « Supprimer » ni « Ne pas participer »,
 qui effacent tout côté serveur). Pour récupérer du temps fait dans Cydera : ouvrir Cydera (il envoie), puis lancer vite
 `python3 tools/import_cydera.py AAAA-MM-JJ` qui lit `GET /u/<id>` et ajoute les jours en ajouts manuels dans
-`~/ChronoCydera/sessions/cydera.csv` (jamais deux fois le même jour). Le 2/12, j'ai recopié à la main mes vraies
+`~/ChronoSemestre/CYlvain/sessions/cydera.csv` (jamais deux fois le même jour). Le 2/12, j'ai recopié à la main mes vraies
 sessions d'Algo depuis des captures de Cydera (44 min CM, 39 min TD, retrait 7 min = 1 h 17, exactement le chiffre de Cydera).
 
 ## 5. Direction artistique « Christ cosmique » (clin d'œil à Sylvain Durif)
@@ -153,7 +153,7 @@ sessions d'Algo depuis des captures de Cydera (44 min CM, 39 min TD, retrait 7 m
 ## 8. État actuel et reste à faire
 
 - Tout est commité. L'appli tourne, je suis connecté, le classement de la semaine montre mon temps.
-- Pas encore fait : reconstruire l'APK Android (renommage + nouvelle palette), créer le dossier Syncthing `ChronoCydera`
+- APK reconstruit. Les données sont dans le sous-dossier `CYlvain/` du partage Syncthing ChronoSemestre (rien à configurer). Pas encore fait :
   côté téléphone, régler le conflit avec Cydera sur le téléphone (se déconnecter du classement là-bas).
 - Le widget n'a pas encore été vu dans la vraie barre (il faut se reconnecter).
 

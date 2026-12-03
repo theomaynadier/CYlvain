@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Importe une COPIE de l'ancien ~/Documents/chrono_sessions.csv (jamais modifié).
 
-Écrit ~/ChronoCydera/sessions/legacy-pc.csv. Ré-exécutable sans risque : le fichier
+Écrit ~/ChronoSemestre/CYlvain/sessions/legacy-pc.csv. Ré-exécutable sans risque : le fichier
 importé est réécrit en entier avec des ids stables (on peut relancer tant qu'on utilise
 encore l'ancien script).
 """

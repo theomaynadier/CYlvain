@@ -1,6 +1,6 @@
 """Stockage des données de CYlvain.
 
-Dossier de données (partageable avec Syncthing) : ~/ChronoCydera
+Dossier de données (dans le partage Syncthing de Chrono Semestre) : ~/ChronoSemestre/CYlvain
   subjects.json            arborescence semestres > catégories > matières (+ parties CM/TD/Annale)
   sessions/<appareil>.csv  une ligne par micro-session ; chaque appareil n'écrit QUE son fichier
                            -> aucune collision de synchro, l'app fusionne tous les fichiers
@@ -21,7 +21,9 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-DATA_DIR = Path(os.environ.get("CHRONO_CYDERA_DATA_DIR", Path.home() / "ChronoCydera"))
+# Sous-dossier du partage Syncthing de Chrono Semestre (déjà en place) : Chrono Semestre ne lit que ses propres
+# sessions/, state/, subjects-ops/ et subjects.json, il ignore donc ce dossier.
+DATA_DIR = Path(os.environ.get("CHRONO_CYDERA_DATA_DIR", Path.home() / "ChronoSemestre" / "CYlvain"))
 CONFIG_DIR = Path.home() / ".config" / "chrono-cydera"
 # Chrono Semestre (app sœur, installée à côté) : lu une seule fois, jamais écrit.
 OLD_DATA_DIR = Path.home() / "ChronoSemestre"
@@ -30,7 +32,7 @@ OLD_CONFIG_DIR = Path.home() / ".config" / "chrono-semestre"
 
 def import_chrono_semestre() -> bool:
     """Premier lancement : copie l'historique de Chrono Semestre (matières, ops, sessions, config).
-    Ne fait rien si ~/ChronoCydera existe déjà ou si un dossier de test est imposé. state/ n'est pas
+    Ne fait rien si ~/ChronoSemestre/CYlvain existe déjà ou si un dossier de test est imposé. state/ n'est pas
     copié : un chrono en cours dans Chrono Semestre ne doit pas reprendre ici."""
     import shutil
     if "CHRONO_CYDERA_DATA_DIR" in os.environ or DATA_DIR.exists() or not OLD_DATA_DIR.is_dir():
