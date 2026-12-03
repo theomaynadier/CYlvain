@@ -1,4 +1,4 @@
-# Chrono Cydera : guide pour Claude
+# CYlvain : guide pour Claude
 
 **Copie de Chrono Semestre** (`~/Code/chrono-semestre`, branche `master`) + classement Cydera. Les deux apps sont installées
 côte à côte : ne jamais réutiliser un identifiant de Chrono Semestre (dossier de données, config, app id, UUID du widget,

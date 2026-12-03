@@ -1,4 +1,4 @@
-"""Chrono Cydera — application GNOME (GTK4 + libadwaita).
+"""CYlvain — application GNOME (GTK4 + libadwaita).
 
 Commandes (aussi utilisables depuis des raccourcis clavier GNOME, l'instance en
 cours reçoit l'ordre) :
@@ -45,7 +45,7 @@ HIDDEN = "••:••:••"
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app: "ChronoApp"):
-        super().__init__(application=app, title="Chrono Cydera")
+        super().__init__(application=app, title="CYlvain")
         self.app = app
         self.t: Tracker = app.tracker
         self.hidden = False

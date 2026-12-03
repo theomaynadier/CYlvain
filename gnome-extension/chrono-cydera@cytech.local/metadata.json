@@ -1,6 +1,6 @@
 {
   "uuid": "chrono-cydera@cytech.local",
-  "name": "Chrono Cydera",
+  "name": "CYlvain",
   "description": "Widget de la barre du haut : start/pause, matière en cours, temps du jour, changement de matière.",
   "shell-version": ["46"],
   "version": 1

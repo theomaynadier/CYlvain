@@ -1,4 +1,4 @@
-// Chrono Cydera — widget de la barre du haut.
+// CYlvain — widget de la barre du haut.
 // Lit ~/ChronoCydera/state/<appareil>.json (écrit par l'app) et pilote l'app
 // avec `chrono-cydera --toggle / --select / --normal / --stealth`.
 import Clutter from 'gi://Clutter';
@@ -44,7 +44,7 @@ export default class ChronoCyderaWidget extends Extension {
         this._state = null;
         this._lastSubjectsKey = '';
 
-        this._button = new PanelMenu.Button(0.5, 'Chrono Cydera');
+        this._button = new PanelMenu.Button(0.5, 'CYlvain');
         const box = new St.BoxLayout({style_class: 'chrono-panel', y_align: Clutter.ActorAlign.CENTER});
         this._icon = new St.Icon({icon_name: 'media-playback-start-symbolic', style_class: 'system-status-icon'});
         this._label = new St.Label({text: '', y_align: Clutter.ActorAlign.CENTER, style_class: 'chrono-label'});
@@ -105,7 +105,7 @@ export default class ChronoCyderaWidget extends Extension {
         menu.addMenuItem(this._subjectsSection);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        menu.addAction('Ouvrir Chrono Cydera', () => this._run(['--normal']));
+        menu.addAction('Ouvrir CYlvain', () => this._run(['--normal']));
         menu.addAction('Mode discret (faux terminal)', () => this._run(['--stealth']));
 
         const swSubj = new PopupMenu.PopupSwitchMenuItem('Matière dans la barre', this._prefs.showSubject);
@@ -216,7 +216,7 @@ export default class ChronoCyderaWidget extends Extension {
         try {
             Gio.Subprocess.new([LAUNCHER, ...args], Gio.SubprocessFlags.NONE);
         } catch (e) {
-            Main.notifyError('Chrono Cydera', `Impossible de lancer l'app : ${e.message}`);
+            Main.notifyError('CYlvain', `Impossible de lancer l'app : ${e.message}`);
             return;
         }
         // relit l'état dès que l'app a répondu

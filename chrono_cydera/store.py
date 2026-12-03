@@ -1,4 +1,4 @@
-"""Stockage des données de Chrono Cydera.
+"""Stockage des données de CYlvain.
 
 Dossier de données (partageable avec Syncthing) : ~/ChronoCydera
   subjects.json            arborescence semestres > catégories > matières (+ parties CM/TD/Annale)

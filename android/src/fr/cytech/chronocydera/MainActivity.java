@@ -137,7 +137,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
             if (tree != null && i < tree.semesters.size()) setSemester(tree.semesters.get(i).id);
         });
         header.addView(semDrop.view, lp(-2, dp(36)));
-        TextView title = label(this, "Chrono Cydera", 15, FG, 700);
+        TextView title = label(this, "CYlvain", 15, FG, 700);
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -208,7 +208,7 @@ public class MainActivity extends Activity implements StealthView.Host, JournalP
 
     private void reload(boolean force) {
         if (!hasAccess()) { status("folder", "Accès aux fichiers requis",
-                "Chrono Cydera lit et écrit le dossier synchronisé (" + App.DEFAULT_DIR + "). Android demande pour cela l'autorisation « Accès à tous les fichiers ».",
+                "CYlvain lit et écrit le dossier synchronisé (" + App.DEFAULT_DIR + "). Android demande pour cela l'autorisation « Accès à tous les fichiers ».",
                 "Ouvrir les réglages", v -> {
                     Intent i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()));
                     try { startActivity(i); } catch (RuntimeException e) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }

@@ -1,4 +1,6 @@
-# Chrono Cydera
+# CYlvain
+
+Nom technique (dossiers, commande, identifiants) : `chrono-cydera`.
 
 Copie de **Chrono Semestre** (même architecture, mêmes onglets, même widget) avec en plus un onglet
 **Classement** : tes temps sont envoyés au serveur de classement de **Cydera**, donc les autres élèves te voient
@@ -7,7 +9,7 @@ dans leur appli Cydera comme n'importe quel utilisateur de Cydera.
 ## Cohabitation avec Chrono Semestre
 Les deux apps peuvent être installées et lancées en même temps : rien n'est partagé.
 
-| | Chrono Semestre | Chrono Cydera |
+| | Chrono Semestre | CYlvain |
 |---|---|---|
 | Données | `~/ChronoSemestre` | `~/ChronoCydera` |
 | Config | `~/.config/chrono-semestre/` | `~/.config/chrono-cydera/` |
@@ -28,7 +30,7 @@ config) est copié une seule fois. Ensuite, les deux dossiers vivent séparémen
 - Serveur : celui de Cydera par défaut. Pour en changer, ajoute `"classement": {"url": "…"}` dans `~/.config/chrono-cydera/config.json`.
 
 ## Lancer
-- Menu des applications : **Chrono Cydera** (clic droit : *Mode discret*, *Start / pause*)
+- Menu des applications : **CYlvain** (clic droit : *Mode discret*, *Start / pause*)
 - Terminal : `chrono-cydera [--stealth | --normal | --toggle | --hide | --quit]`
   (une seule instance tourne, les commandes lui sont envoyées)
 - Raccourcis globaux GNOME (Paramètres > Clavier > Raccourcis personnalisés) :

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# APK de Chrono Cydera (pas de Gradle : aapt2 + javac + d8 + zipalign + apksigner).
+# APK de CYlvain (pas de Gradle : aapt2 + javac + d8 + zipalign + apksigner).
 #   ./build.sh   ->  build/chrono-cydera.apk (signé avec une clé dans signing/dev.keystore, créée seulement si absente)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -23,7 +23,7 @@ if [ ! -s "$keystore" ]; then
   head -c 24 /dev/urandom | base64 > "$keypass"
   "$JAVA" --module java.base/sun.security.tools.keytool.Main -genkeypair -alias chrono \
     -keyalg RSA -keysize 3072 -validity 3650 -storetype PKCS12 -keystore "$keystore" \
-    -storepass:file "$keypass" -dname 'CN=Chrono Cydera debug' > /dev/null 2>&1
+    -storepass:file "$keypass" -dname 'CN=CYlvain debug' > /dev/null 2>&1
   echo 'Clé créée dans signing/ : à conserver et sauvegarder, ne jamais la regénérer.'
 fi
 
