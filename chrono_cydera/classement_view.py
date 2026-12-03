@@ -279,6 +279,10 @@ class ClassementView(Gtk.Box):
 
     def maybe_push(self):
         """Appelé régulièrement par l'app : envoie si les données ont changé, ou toutes les 15 min."""
+        if not self.compte and (c := cl.load_compte()):     # inscrit par tools/classement_login.py
+            self.email, self.compte = c.get("email", ""), c
+            self._fill_settings()
+            self._show()
         if not self.compte or self._pushing:
             return
         sig = self.store.data_signature()
