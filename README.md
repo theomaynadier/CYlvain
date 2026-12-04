@@ -92,6 +92,14 @@ Syncthing synchronise le dossier `~/ChronoSemestre/CYlvain/` ; seul le PC parle 
 cours dans la barre ; au clic, gros bouton play/pause, temps du jour, changement de matière, ouverture de l'appli et
 mode discret ; clic molette = start/pause direct.
 
+### 4. Le widget « Classement » de la barre du haut
+`gnome-extension/cylvain-classement@cytech.local` : une ⭐ suivie de ta place dans le classement Cydera de la semaine
+(« 2e »), et un point doré quand quelqu'un bosse. Au clic : celui au-dessus de toi, toi, celui en dessous, le temps
+qu'il te manque pour passer devant et ton avance, puis qui est en train de bosser. Actualisé toutes les 10 min (et
+« Actualiser » à la main). « Qui bosse » = temps du jour en hausse par rapport au relevé d'il y a 5 à 45 min (le
+serveur ne donne que des totaux) : visible à partir du 2e relevé. Il ne lit que l'identifiant public de ton compte,
+jamais le jeton.
+
 ## Installation
 
 ### PC (Ubuntu / GNOME)
@@ -111,10 +119,14 @@ Lanceur et icône dans le menu des applications :
 cp io.github.chronocydera.ChronoCydera.desktop ~/.local/share/applications/ && install -D assets/cylvain-256.png ~/.local/share/icons/hicolor/256x256/apps/io.github.chronocydera.ChronoCydera.png
 ```
 
-Widget de la barre du haut (visible après une déconnexion / reconnexion) :
+Widgets de la barre du haut (chrono et classement, visibles après une déconnexion / reconnexion) :
 
 ```bash
 ln -sfn "$PWD/gnome-extension/chrono-cydera@cytech.local" ~/.local/share/gnome-shell/extensions/ && gnome-extensions enable chrono-cydera@cytech.local
+```
+
+```bash
+ln -sfn "$PWD/gnome-extension/cylvain-classement@cytech.local" ~/.local/share/gnome-shell/extensions/ && gnome-extensions enable cylvain-classement@cytech.local
 ```
 
 Le lanceur et le widget supposent que le dépôt est dans `~/Code/chrono-cydera` (sinon, corrige `Exec=` dans le

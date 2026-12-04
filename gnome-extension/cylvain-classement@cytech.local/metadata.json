@@ -1,0 +1,7 @@
+{
+  "uuid": "cylvain-classement@cytech.local",
+  "name": "CYlvain · Classement",
+  "description": "Ta place dans le classement Cydera de la semaine, celui au-dessus, celui en dessous, et qui bosse en ce moment. Actualisé toutes les 10 min.",
+  "shell-version": ["46"],
+  "version": 1
+}

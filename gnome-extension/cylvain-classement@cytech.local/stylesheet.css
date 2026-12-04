@@ -1,0 +1,16 @@
+/* D.A. CYlvain : or #d9a93b / #f0cd6e, ivoire #f3ead6 */
+.cyc-panel { spacing: 2px; }
+.cyc-star { color: #f0cd6e; }
+.cyc-label { font-family: "EB Garamond", serif; font-size: 1.15em; font-weight: 600; color: #f3ead6; }
+.cyc-dot { color: #f0cd6e; font-size: 0.8em; }
+.cyc-title { font-family: "EB Garamond", serif; font-size: 1.2em; color: #f0cd6e; }
+.cyc-row { min-width: 300px; padding: 6px 16px; }
+.cyc-rank { width: 2.4em; color: rgba(243, 234, 214, 0.6); font-feature-settings: "tnum"; }
+.cyc-name { color: #f3ead6; }
+.cyc-time { font-weight: bold; font-feature-settings: "tnum"; margin-left: 12px; }
+.cyc-working { color: #f0cd6e; font-size: 0.85em; margin-left: 8px; }
+.cyc-me { background-color: rgba(217, 169, 59, 0.16); border-radius: 8px; }
+.cyc-me .cyc-name, .cyc-me .cyc-time { color: #f0cd6e; }
+.cyc-gap { color: rgba(243, 234, 214, 0.7); font-size: 0.9em; }
+.cyc-now { color: #f3ead6; font-size: 0.95em; }
+.cyc-stamp { color: rgba(243, 234, 214, 0.45); font-size: 0.85em; }
