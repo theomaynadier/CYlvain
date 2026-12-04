@@ -100,6 +100,12 @@ qu'il te manque pour passer devant et ton avance, puis qui est en train de bosse
 serveur ne donne que des totaux) : visible à partir du 2e relevé. Il ne lit que l'identifiant public de ton compte,
 jamais le jeton.
 
+Il se place **à gauche de la barre, juste après le widget Claude**. Menu → **Réglages…** (ou l'appli Extensions) :
+période (jour, semaine, mois, semestre), nombre de voisins (1 à 3), fréquence (5, 10, 15 ou 30 min) ; dans la barre :
+ton temps, l'écart avec celui au-dessus, le point « quelqu'un bosse » ; dans le menu : écarts, qui bosse, podium,
+évolution de ta place, ton temps du jour, stats du classement (élèves, moyenne, 1er), ta série et ta matière
+principale (si elles sont publiques). Réglages dans `~/.config/chrono-cydera/classement-widget.json`, appliqués tout de suite.
+
 ## Installation
 
 ### PC (Ubuntu / GNOME)

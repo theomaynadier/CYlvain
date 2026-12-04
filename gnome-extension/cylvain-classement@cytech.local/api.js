@@ -58,3 +58,22 @@ export function top(session, url, period, cancellable = null) {
 export function newSession() {
     return new Soup.Session({timeout: 15, user_agent: 'chrono-cydera'});
 }
+
+/** GET /u/<id> : profil public (jours, matières et série selon ce que l'élève rend public). */
+export function profil(session, url, id, cancellable = null) {
+    if (!/^[0-9a-f]{16}$/.test(id ?? ''))
+        return Promise.reject(new Error('identifiant de compte invalide'));
+    const msg = Soup.Message.new('GET', `${url}/u/${id}`);
+    return new Promise((resolve, reject) => {
+        session.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, cancellable, (s, res) => {
+            try {
+                const text = new TextDecoder().decode(s.send_and_read_finish(res).get_data());
+                if (msg.get_status() >= 400)
+                    throw new Error(`erreur ${msg.get_status()}`);
+                resolve(JSON.parse(text));
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
+}

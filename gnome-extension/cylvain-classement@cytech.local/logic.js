@@ -47,3 +47,42 @@ export function historique(hist, date, nowS, cur) {
         keep.push({ts: nowS, date, day: cur});
     return {ref, hist: keep};
 }
+
+/** Les `n` élèves au-dessus et en dessous de `me`, avec leur rang : [{e, rank, mine}]. Vide si absent. */
+export function fenetre(entries, me, n) {
+    const i = entries.findIndex(e => e.id === me);
+    if (i < 0)
+        return [];
+    const out = [];
+    for (let k = Math.max(0, i - n); k <= Math.min(entries.length - 1, i + n); k++)
+        out.push({e: entries[k], rank: k + 1, mine: k === i});
+    return out;
+}
+
+/** Nombre d'élèves, moyenne et meilleur temps du classement. */
+export function stats(entries) {
+    const n = entries.length;
+    const total = entries.reduce((a, e) => a + e.secs, 0);
+    return {n, moyenne: n ? total / n : 0, max: n ? entries[0].secs : 0};
+}
+
+/** « ↑ 2 places », « ↓ 1 place », « = » (null si pas de comparaison possible). */
+export function evolution(avant, apres) {
+    if (!avant || !apres)
+        return null;
+    const d = avant - apres;
+    if (d === 0)
+        return '= même place';
+    return `${d > 0 ? '↑' : '↓'} ${Math.abs(d)} place${Math.abs(d) > 1 ? 's' : ''}`;
+}
+
+/** Matière où l'élève a passé le plus de temps sur les jours donnés ([{day, subjects}]), entre deux dates incluses. */
+export function matierePrincipale(subjectsDays, from, to) {
+    const t = {};
+    for (const d of subjectsDays ?? [])
+        if (d.day >= from && d.day <= to)
+            for (const [s, v] of Object.entries(d.subjects ?? {}))
+                t[s] = (t[s] ?? 0) + v;
+    const best = Object.entries(t).sort((a, b) => b[1] - a[1])[0];
+    return best ? {matiere: best[0], secs: best[1]} : null;
+}
