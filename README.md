@@ -84,8 +84,7 @@ Syncthing synchronise le dossier `~/ChronoSemestre/CYlvain/` ; seul le PC parle 
 - **Envoi** : uniquement des agrégats par jour (secondes, et si tu l'acceptes : secondes par matière, par heure,
   série de jours). Ce que tu masques n'est **jamais calculé ni envoyé**. CYlvain envoie environ 1 min après chaque
   changement, et toutes les 15 min pendant que le chrono tourne.
-- Le serveur garde **une seule version** de tes jours par compte : n'utilise pas en même temps le vrai Cydera avec la
-  même adresse, sinon les deux s'écrasent. Dans Cydera, fais « Se déconnecter » du classement (pas « Supprimer »).
+- Le serveur garde **une seule version** de tes jours par compte : chaque envoi remplace tout. Si le vrai Cydera est connecté au même compte (sur ton téléphone par exemple ; il n'a pas de bouton pour se déconnecter du classement), il écrase tes temps à chacun de ses envois. CYlvain relit donc le serveur toutes les 2 min et **réécrit par-dessus** dès que ce n'est plus ce qu'il a envoyé (rétabli en moins de 2 min, compteur affiché dans l'onglet Classement).
 
 ### 3. Le widget de la barre du haut
 `gnome-extension/chrono-cydera@cytech.local` lit `state/<appareil>.json` et pilote l'appli : logo, ▶/⏸ et matière en

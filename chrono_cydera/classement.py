@@ -247,6 +247,26 @@ def noms(compte: dict) -> tuple[str, str]:
     return nom_depuis_adresse(compte.get("email", "")) or ("", "")
 
 
+def attendu(body: dict) -> dict | None:
+    """Ce que le profil public doit montrer après cet envoi : {jour: secondes}. None si on ne peut pas le
+    vérifier (total, profil ou participation masqués : le serveur ne montre alors pas les jours)."""
+    if not (body.get("participe") and body.get("public") and body.get("total")):
+        return None
+    return {d["day"]: int(d["secs"]) for d in body.get("payload", {}).get("days", [])}
+
+
+def profil(url: str, id_: str) -> dict:
+    return _req(url, "GET", f"/u/{id_}")
+
+
+def ecrase(expected: dict | None, prof: dict) -> bool:
+    """True si le serveur n'a plus ce que CYlvain a envoyé : une autre appli du même compte (Cydera)
+    a réécrit par-dessus, puisque chaque envoi remplace tous les jours du compte."""
+    if expected is None or prof.get("private") or "days" not in prof:
+        return False
+    return {d["day"]: int(d["secs"]) for d in prof["days"]} != expected
+
+
 def push(url: str, token: str, body: dict) -> None:
     _req(url, "PUT", "/me", body, token)
 

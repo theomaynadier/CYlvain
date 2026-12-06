@@ -22,6 +22,7 @@ from .store import Session  # noqa: E402
 
 PUSH_EVERY = 15 * 60        # envoi de fond, même sans changement (temps du chrono en cours)
 PUSH_MIN_GAP = 60           # écart minimal entre deux envois après un changement
+CHECK_EVERY = 120           # relecture du serveur : Cydera (même compte) a-t-il écrasé nos jours ?
 
 
 def _bg(work, done):
@@ -49,6 +50,11 @@ class ClassementView(Gtk.Box):
         self._pushed_sig = None
         self._pushing = False
         self._loading = False
+        self._expected = None        # jours tels que le serveur doit les montrer après notre dernier envoi
+        self._last_check = 0.0
+        self._checking = False
+        self._restored = 0           # fois où Cydera avait écrasé nos temps et où on les a rétablis
+        self._last_restore = 0.0
 
         self.stack = Gtk.Stack(vexpand=True)
         self.append(self.stack)
@@ -227,7 +233,11 @@ class ClassementView(Gtk.Box):
             return
         self.acc_row.set_title(self.compte.get("email", ""))
         last = datetime.fromtimestamp(self._last_push).strftime("%H:%M") if self._last_push else "jamais"
-        self.acc_row.set_subtitle(f"Dernier envoi : {last}")
+        sub = f"Dernier envoi : {last}"
+        if self._restored:
+            sub += (f" · Cydera avait écrasé tes temps {self._restored} fois, rétablis "
+                    f"(dernière fois à {datetime.fromtimestamp(self._last_restore).strftime('%H:%M')})")
+        self.acc_row.set_subtitle(sub)
 
     def _on_setting(self, *_):
         if getattr(self, "_filling", False):
@@ -299,6 +309,21 @@ class ClassementView(Gtk.Box):
         gap = time.time() - self._last_push
         if (sig != self._pushed_sig and gap > PUSH_MIN_GAP) or gap > PUSH_EVERY:
             self.push()
+            return
+        # Cydera sur le même compte remplace tous nos jours à chacun de ses envois : on relit le serveur
+        # toutes les 2 min et on réécrit par-dessus dès que ce n'est plus ce qu'on a envoyé.
+        if self._expected is not None and not self._checking and time.time() - self._last_check > CHECK_EVERY:
+            self._last_check = time.time()
+            self._checking = True
+            url, id_, expected = cl.server_url(self.store), self.compte["id"], self._expected
+
+            def checked(prof, err):
+                self._checking = False
+                if not err and cl.ecrase(expected, prof) and not self._pushing:
+                    self._restored += 1
+                    self._last_restore = time.time()
+                    self.push()
+            _bg(lambda: cl.profil(url, id_), checked)
 
     def push(self, force=False):
         if not self.compte or (self._pushing and not force):
@@ -319,6 +344,8 @@ class ClassementView(Gtk.Box):
                     self.toast(Adw.Toast(title=f"Classement : {err}"))
                 return
             self._pushed_sig = sig
+            self._expected = cl.attendu(body)
+            self._last_check = time.time()
             self._account_line()
             if self.stack.get_visible_child_name() == "board":
                 self.refresh()
